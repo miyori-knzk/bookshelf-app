@@ -290,7 +290,7 @@ DB を入れ直して、下の「トークンの準備」をしてから、上�
 
 #### トークンの準備
 
-段階 15 で発行の方法が決まるまでは、次のコマンドで発行する。出力された文字列がトークン。
+段階 15 で発行の方法が決まるまでは、次のコマンドで発行する。出力の最後の行（`1|…` のような、数字と `|` で始まる文字列）がトークン。その前に出る `DEPRECATED` の警告の行は、トークンではない（`docs/features.md` 段階 9-4 の補足）。
 
 ```bash
 ./vendor/bin/sail artisan tinker --execute='echo App\Models\User::where("email", "yamada@example.com")->first()->createToken("uat")->plainTextToken;'
