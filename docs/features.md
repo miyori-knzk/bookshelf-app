@@ -155,7 +155,7 @@
 - 段階 9-7 は 9-1 の後で、10 より前にする。シーダーの内容は要件シート（★BookSeeder・★ReviewSeeder・★ReadingPlanSeeder）による（`docs/requirements.md` には基本の分だけがある）。受け入れ条件の応用編は、このシーダーを前提にする。
 - 段階 12：段階 9-1 のテストで `reading_plans` に使った `DB::table()` を、`ReadingPlan` モデルに書き換える。
 - 段階 12：読書計画がある書籍の削除を、画面と公開API の両方で止める（Q-82）。メッセージと、API が返すステータスを決める。それまでは、読書計画がある書籍を削除すると 500 エラーになる。
-- 段階 15：`auth:sanctum` の 401 は、そのままでは `{"message": "Unauthenticated."}` になる（段階 9-4 で確認）。`app/Exceptions/Handler.php` の `message` を `error` に変える処理を通らないため、`error` で返すようにする（AC-15-11）。文言は段階 15 で決める。
+- 段階 15：`auth:sanctum` の 401 は、そのままでは `{"message": "Unauthenticated."}` になる（段階 9-4 で確認）。公開API のエラーは `error` に入れる方針（Q-79）に合わせて、401 も `error` で返す（AC-15-11）。文言は段階 15 で決める。
 - `DB::transaction()`（要件「★Database Transaction」）のための段階は作らず、書き込みが複数の SQL になる段階で使う。
 
 ## 今回作らないもの
