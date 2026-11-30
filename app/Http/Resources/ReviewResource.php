@@ -14,7 +14,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class ReviewResource extends JsonResource
 {
     /**
-     * @return array<string, mixed>
+     * レビューを、公開API で返す形の配列にする。
+     *
+     * @param  Request  $request  受け付けたリクエスト
+     * @return array<string, mixed> ID・評価・コメント・投稿者・投稿日時
      */
     public function toArray(Request $request): array
     {

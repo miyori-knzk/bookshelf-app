@@ -253,6 +253,7 @@
 | TP-15-32 | 登録・更新のレスポンスは書籍詳細と同じ形で、`reviews_avg_rating`・`reviews_count`・`reviews` が入る（Q-57） | 正常系 | `docs/api-spec.md` |
 | TP-15-33 | 一覧の `links` の URL に、`keyword`・`genre_id`・`per_page` が引き継がれ、`next` をたどると同じ条件の続きが返る。空の値は付かない（Q-73） | 正常系 | `docs/api-spec.md`、`docs/questions.md` |
 | TP-15-34 | 公開API の応答（一覧・詳細・登録・エラー）の日本語が、`\u5c71`（「山」の文字コード）のようにエスケープされず、そのまま出る。`/api/` 以外の JSON は変わらない（Q-74） | 正常系 | `docs/api-spec.md`、`docs/questions.md` |
+| TP-15-35 | 公開API のエラーの JSON は、`message` を `error` に変えてもキーの順番が変わらない。422 は `error`・`errors` の順で、開発中の 500 は `error` に続けて詳細（`exception`・`file`・`line`・`trace`）が並ぶ（Q-75・Q-79） | 正常系 | `docs/error-handling.md`、`docs/questions.md` |
 
 ## 16. 画面をまたぐ観点
 

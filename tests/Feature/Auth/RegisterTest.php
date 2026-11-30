@@ -21,8 +21,8 @@ class RegisterTest extends TestCase
     /**
      * 正しい入力。必要な項目だけ上書きして使う。
      *
-     * @param  array<string, string>  $overrides
-     * @return array<string, string>
+     * @param  array<string, string>  $overrides  上書きする項目と値
+     * @return array<string, string> 会員登録で送信する入力値
      */
     private function validInput(array $overrides = []): array
     {
@@ -37,7 +37,8 @@ class RegisterTest extends TestCase
     /**
      * 会員登録画面から送信する（エラーのときは会員登録画面へ戻る）。
      *
-     * @param  array<string, string>  $input
+     * @param  array<string, string>  $input  送信する入力値
+     * @return TestResponse 送信した結果のレスポンス
      */
     private function submit(array $input): TestResponse
     {
@@ -212,6 +213,9 @@ class RegisterTest extends TestCase
      *
      * ローカル部は 64 文字、ドメインは 40 文字以内のラベルをつなぐ。
      * （63 文字のラベルを 2 つ続けると、長さに関係なく `email` ルールの形式エラーになるため、短くしている。）
+     *
+     * @param  int  $length  作るメールアドレスの文字数
+     * @return string 指定した文字数のメールアドレス
      */
     private function emailOfLength(int $length): string
     {

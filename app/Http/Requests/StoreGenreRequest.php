@@ -11,6 +11,8 @@ class StoreGenreRequest extends FormRequest
 {
     /**
      * ログインの確認は `auth` ミドルウェアが行う。ジャンルに認可の判定は無い（Q-16）。
+     *
+     * @return bool 常に true
      */
     public function authorize(): bool
     {
@@ -20,7 +22,7 @@ class StoreGenreRequest extends FormRequest
     /**
      * 入力チェックのルール。
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string>> 項目ごとの入力チェックのルール
      */
     public function rules(): array
     {
@@ -32,7 +34,7 @@ class StoreGenreRequest extends FormRequest
     /**
      * 項目名。会員登録の `name`（お名前）と区別する。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目ごとの表示名
      */
     public function attributes(): array
     {
@@ -44,7 +46,7 @@ class StoreGenreRequest extends FormRequest
     /**
      * エラーメッセージ。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目とルールごとのエラーメッセージ
      */
     public function messages(): array
     {

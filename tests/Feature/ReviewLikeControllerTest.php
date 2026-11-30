@@ -22,6 +22,9 @@ class ReviewLikeControllerTest extends TestCase
 
     private Review $review;
 
+    /**
+     * テストで使うユーザーと書籍、その書籍のレビューを作る。
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,6 +36,11 @@ class ReviewLikeControllerTest extends TestCase
 
     /**
      * 押した画面（Referer）を付けて、いいねの切り替えを送る。
+     *
+     * @param  User  $user  操作するユーザー
+     * @param  Review  $review  切り替えるレビュー
+     * @param  string  $referer  押した画面の URL
+     * @return TestResponse 切り替えのレスポンス
      */
     private function toggle(User $user, Review $review, string $referer): TestResponse
     {

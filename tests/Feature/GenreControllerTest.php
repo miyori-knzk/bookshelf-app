@@ -17,6 +17,9 @@ class GenreControllerTest extends TestCase
 
     private User $user;
 
+    /**
+     * テストで使うユーザーを作る。
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +29,9 @@ class GenreControllerTest extends TestCase
 
     /**
      * ジャンルに書籍を n 冊紐付ける。
+     *
+     * @param  Genre  $genre  紐付け先のジャンル
+     * @param  int  $count  紐付ける書籍の数
      */
     private function attachBooks(Genre $genre, int $count): void
     {
@@ -309,7 +315,7 @@ class GenreControllerTest extends TestCase
     /**
      * 照合順序 utf8mb4_unicode_ci で同じとみなされる名前（Q-48）。
      *
-     * @return array<string, array{string, string}>
+     * @return array<string, array{string, string}> ケース名と、同じとみなされる 2 つの名前
      */
     public static function sameNameByCollationProvider(): array
     {

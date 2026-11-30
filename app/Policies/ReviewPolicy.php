@@ -12,6 +12,10 @@ class ReviewPolicy
 {
     /**
      * レビューを編集・更新できるか（F-12）。
+     *
+     * @param  User  $user  操作するユーザー
+     * @param  Review  $review  対象のレビュー
+     * @return bool 投稿者本人なら true
      */
     public function update(User $user, Review $review): bool
     {
@@ -20,6 +24,10 @@ class ReviewPolicy
 
     /**
      * レビューを削除できるか（F-13）。
+     *
+     * @param  User  $user  操作するユーザー
+     * @param  Review  $review  対象のレビュー
+     * @return bool 投稿者本人なら true
      */
     public function delete(User $user, Review $review): bool
     {

@@ -13,6 +13,8 @@ class UpdateGenreRequest extends FormRequest
 {
     /**
      * ログインの確認は `auth` ミドルウェアが行う。ジャンルに認可の判定は無い（Q-16）。
+     *
+     * @return bool 常に true
      */
     public function authorize(): bool
     {
@@ -22,7 +24,7 @@ class UpdateGenreRequest extends FormRequest
     /**
      * 入力チェックのルール。一意性のチェックからは、編集中のジャンル自身を除く。
      *
-     * @return array<string, array<int, mixed>>
+     * @return array<string, array<int, mixed>> 項目ごとの入力チェックのルール
      */
     public function rules(): array
     {
@@ -37,7 +39,7 @@ class UpdateGenreRequest extends FormRequest
     /**
      * 項目名。会員登録の `name`（お名前）と区別する。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目ごとの表示名
      */
     public function attributes(): array
     {
@@ -49,7 +51,7 @@ class UpdateGenreRequest extends FormRequest
     /**
      * エラーメッセージ。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目とルールごとのエラーメッセージ
      */
     public function messages(): array
     {

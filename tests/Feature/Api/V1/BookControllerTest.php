@@ -23,6 +23,9 @@ class BookControllerTest extends TestCase
 
     private Genre $genre;
 
+    /**
+     * テストで使うユーザー（山田太郎）とジャンル（小説）を作る。
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,8 +37,8 @@ class BookControllerTest extends TestCase
     /**
      * 登録・更新で通る入力。上書きしたい項目だけ渡す。
      *
-     * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $overrides  上書きする項目と値
+     * @return array<string, mixed> 登録・更新で送信する入力値
      */
     private function validInput(array $overrides = []): array
     {
@@ -55,7 +58,9 @@ class BookControllerTest extends TestCase
     /**
      * ジャンルを 1 つ付けた書籍を作る。
      *
-     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $attributes  上書きする書籍の項目
+     * @param  ?Genre  $genre  付けるジャンル。省略すると `$this->genre`
+     * @return Book 作った書籍
      */
     private function createBook(array $attributes = [], ?Genre $genre = null): Book
     {
@@ -67,6 +72,9 @@ class BookControllerTest extends TestCase
 
     /**
      * リクエストの間に発行された SQL の数を返す。
+     *
+     * @param  callable  $request  SQL の数を数えるリクエスト
+     * @return int 発行された SQL の数
      */
     private function countQueries(callable $request): int
     {
@@ -223,7 +231,9 @@ class BookControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, int}>
+     * 1 ページの件数（`per_page`）の境界値と、範囲外の値。
+     *
+     * @return array<string, array{string, int}> ケース名と、`per_page` の値・返るステータス
      */
     public static function perPageProvider(): array
     {

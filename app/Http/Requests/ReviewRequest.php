@@ -14,6 +14,8 @@ class ReviewRequest extends FormRequest
 {
     /**
      * 認可は、コントローラーの `$this->authorize()` で行う（Q-52）。ここでは常に通す。
+     *
+     * @return bool 常に true
      */
     public function authorize(): bool
     {
@@ -23,7 +25,7 @@ class ReviewRequest extends FormRequest
     /**
      * 入力チェックのルール（`docs/validation-rules.md`）。
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string>> 項目ごとの入力チェックのルール
      */
     public function rules(): array
     {
@@ -36,7 +38,7 @@ class ReviewRequest extends FormRequest
     /**
      * エラーメッセージ（`docs/screen-input-checks.md`）。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目とルールごとのエラーメッセージ
      */
     public function messages(): array
     {

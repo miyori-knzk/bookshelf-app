@@ -23,6 +23,8 @@ class BookController extends Controller
      * 書籍一覧を表示する（F-01）。
      *
      * 登録日時の新しい順に 10 件ずつ出す。同じ日時のものは ID の大きい順（Q-13・Q-50）。
+     *
+     * @return View 書籍一覧画面
      */
     public function index(): View
     {
@@ -39,6 +41,9 @@ class BookController extends Controller
      * 書籍詳細を表示する（F-02）。
      *
      * レビューは、投稿の新しい順に全件出す（Q-14・Q-50）。
+     *
+     * @param  Book  $book  表示する書籍
+     * @return View 書籍詳細画面
      */
     public function show(Book $book): View
     {
@@ -55,6 +60,8 @@ class BookController extends Controller
 
     /**
      * 書籍登録画面を表示する（F-03）。
+     *
+     * @return View 書籍登録画面
      */
     public function create(): View
     {
@@ -65,6 +72,9 @@ class BookController extends Controller
      * 書籍を登録する（F-03）。
      *
      * 登録したら、その書籍の詳細へ移動する（Q-15）。
+     *
+     * @param  StoreBookRequest  $request  登録する書籍の項目（入力チェック済み）
+     * @return RedirectResponse 登録した書籍の詳細への移動
      */
     public function store(StoreBookRequest $request): RedirectResponse
     {
@@ -80,6 +90,9 @@ class BookController extends Controller
 
     /**
      * 書籍編集画面を表示する（F-04）。
+     *
+     * @param  Book  $book  編集する書籍
+     * @return View 書籍編集画面
      */
     public function edit(Book $book): View
     {
@@ -95,6 +108,10 @@ class BookController extends Controller
      * 書籍を更新する（F-04）。
      *
      * 入力チェックは認可より先に動く（Q-52）。更新したら、その書籍の詳細へ移動する（Q-15）。
+     *
+     * @param  UpdateBookRequest  $request  更新する書籍の項目（入力チェック済み）
+     * @param  Book  $book  更新する書籍
+     * @return RedirectResponse 更新した書籍の詳細への移動
      */
     public function update(UpdateBookRequest $request, Book $book): RedirectResponse
     {
@@ -112,6 +129,9 @@ class BookController extends Controller
      *
      * 紐付くジャンル・お気に入り・レビュー・いいねは、外部キーの連鎖削除で一緒に消える（Q-12）。
      * 削除したら、書籍一覧へ移動する（Q-15）。
+     *
+     * @param  Book  $book  削除する書籍
+     * @return RedirectResponse 書籍一覧への移動
      */
     public function destroy(Book $book): RedirectResponse
     {
@@ -127,6 +147,8 @@ class BookController extends Controller
      *
      * 本体は段階 11 で作る。それまでは `error` を付けた 501 を返す（Q-85）。登録・編集画面は、
      * `error` が無いと成功として扱い、入力欄を空にするため。
+     *
+     * @return JsonResponse `error` を付けた 501 の応答
      */
     public function searchByIsbn(): JsonResponse
     {

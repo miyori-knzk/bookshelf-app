@@ -19,6 +19,8 @@ class GenreController extends Controller
      * ジャンル一覧を表示する（F-06）。
      *
      * ページ分けせず、全件を名前順に出す（Q-19）。
+     *
+     * @return View ジャンル一覧画面
      */
     public function index(): View
     {
@@ -31,6 +33,9 @@ class GenreController extends Controller
      * ジャンル詳細を表示する（F-07）。
      *
      * そのジャンルの書籍を、新しい順に 10 件ずつ出す（Q-19・Q-50）。
+     *
+     * @param  Genre  $genre  表示するジャンル
+     * @return View ジャンル詳細画面
      */
     public function show(Genre $genre): View
     {
@@ -45,6 +50,8 @@ class GenreController extends Controller
 
     /**
      * ジャンル登録画面を表示する（F-08）。
+     *
+     * @return View ジャンル登録画面
      */
     public function create(): View
     {
@@ -53,6 +60,9 @@ class GenreController extends Controller
 
     /**
      * ジャンルを登録する（F-08）。
+     *
+     * @param  StoreGenreRequest  $request  登録するジャンルの項目（入力チェック済み）
+     * @return RedirectResponse ジャンル一覧への移動
      */
     public function store(StoreGenreRequest $request): RedirectResponse
     {
@@ -63,6 +73,9 @@ class GenreController extends Controller
 
     /**
      * ジャンル編集画面を表示する（F-09）。
+     *
+     * @param  Genre  $genre  編集するジャンル
+     * @return View ジャンル編集画面
      */
     public function edit(Genre $genre): View
     {
@@ -71,6 +84,10 @@ class GenreController extends Controller
 
     /**
      * ジャンルを更新する（F-09）。
+     *
+     * @param  UpdateGenreRequest  $request  更新するジャンルの項目（入力チェック済み）
+     * @param  Genre  $genre  更新するジャンル
+     * @return RedirectResponse ジャンル一覧への移動
      */
     public function update(UpdateGenreRequest $request, Genre $genre): RedirectResponse
     {
@@ -83,6 +100,9 @@ class GenreController extends Controller
      * ジャンルを削除する（F-10）。
      *
      * 書籍が紐付いているジャンルは削除せず、エラーメッセージを付けて一覧へ戻す（Q-17）。
+     *
+     * @param  Genre  $genre  削除するジャンル
+     * @return RedirectResponse ジャンル一覧への移動（削除できないときはエラーメッセージ付き）
      */
     public function destroy(Genre $genre): RedirectResponse
     {

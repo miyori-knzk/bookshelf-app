@@ -13,6 +13,8 @@ abstract class BookRequest extends FormRequest
 {
     /**
      * 認可は、コントローラーの `$this->authorize()` で行う（Q-52）。ここでは常に通す。
+     *
+     * @return bool 常に true
      */
     public function authorize(): bool
     {
@@ -22,7 +24,7 @@ abstract class BookRequest extends FormRequest
     /**
      * ISBN 以外の入力チェックのルール（`docs/validation-rules.md`）。
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string>> ISBN 以外の項目ごとのルール
      */
     protected function commonRules(): array
     {
@@ -40,7 +42,7 @@ abstract class BookRequest extends FormRequest
     /**
      * エラーメッセージ（`docs/screen-input-checks.md`）。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目とルールごとのエラーメッセージ
      */
     public function messages(): array
     {

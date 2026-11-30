@@ -17,7 +17,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class BookResource extends JsonResource
 {
     /**
-     * @return array<string, mixed>
+     * 書籍を、公開API で返す形の配列にする。
+     *
+     * @param  Request  $request  受け付けたリクエスト
+     * @return array<string, mixed> 書籍オブジェクトの項目と値
      */
     public function toArray(Request $request): array
     {

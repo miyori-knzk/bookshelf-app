@@ -14,7 +14,7 @@ class BookFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed> 書籍の属性の初期値
      */
     public function definition(): array
     {

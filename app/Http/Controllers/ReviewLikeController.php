@@ -18,6 +18,10 @@ class ReviewLikeController extends Controller
      *
      * いいね済みなら取り消し、まだなら追加する。終わったら、押した画面（書籍詳細）へ戻る。
      * Referer が無いときは `back()` の標準の動きにして、直前の画面も無ければ `/` へ移動する（Q-45・Q-70）。
+     *
+     * @param  Request  $request  ログイン中のユーザーを持つリクエスト
+     * @param  Review  $review  いいねを切り替えるレビュー
+     * @return RedirectResponse 押した画面への移動
      */
     public function toggle(Request $request, Review $review): RedirectResponse
     {

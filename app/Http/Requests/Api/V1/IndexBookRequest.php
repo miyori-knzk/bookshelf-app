@@ -11,6 +11,8 @@ class IndexBookRequest extends FormRequest
 {
     /**
      * 基本機能の公開API は認証しない。ここでは常に通す。
+     *
+     * @return bool 常に true
      */
     public function authorize(): bool
     {
@@ -20,7 +22,7 @@ class IndexBookRequest extends FormRequest
     /**
      * 入力チェックのルール（`docs/validation-rules.md`「公開API 書籍一覧」）。
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string>> 項目ごとの入力チェックのルール
      */
     public function rules(): array
     {
@@ -35,7 +37,7 @@ class IndexBookRequest extends FormRequest
     /**
      * エラーメッセージ（`docs/api-spec.md`「入力エラーのメッセージ」）。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目とルールごとのエラーメッセージ
      */
     public function messages(): array
     {

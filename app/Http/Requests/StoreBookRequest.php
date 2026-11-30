@@ -10,7 +10,7 @@ class StoreBookRequest extends BookRequest
     /**
      * 入力チェックのルール。
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string>> 項目ごとの入力チェックのルール
      */
     public function rules(): array
     {

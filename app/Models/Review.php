@@ -28,6 +28,8 @@ class Review extends Model
 
     /**
      * 投稿者。
+     *
+     * @return BelongsTo 投稿者との関連
      */
     public function user(): BelongsTo
     {
@@ -36,6 +38,8 @@ class Review extends Model
 
     /**
      * レビューの対象の書籍。
+     *
+     * @return BelongsTo 書籍との関連
      */
     public function book(): BelongsTo
     {
@@ -44,6 +48,8 @@ class Review extends Model
 
     /**
      * このレビューにいいねしたユーザー。
+     *
+     * @return BelongsToMany いいねしたユーザーとの関連（`review_likes`）
      */
     public function likedByUsers(): BelongsToMany
     {

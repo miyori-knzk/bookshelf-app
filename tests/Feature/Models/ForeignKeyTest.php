@@ -223,6 +223,8 @@ class ForeignKeyTest extends TestCase
     /**
      * 読書計画の行を作る。`ReadingPlan` モデルを作る段階 12 で、Eloquent に書き換える。
      *
+     * @param  User  $user  計画を持つユーザー
+     * @param  Book  $book  対象の書籍
      * @param  array<string, mixed>  $attributes  上書きする列
      */
     private function insertReadingPlan(User $user, Book $book, array $attributes = []): void

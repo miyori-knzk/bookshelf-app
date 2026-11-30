@@ -14,7 +14,7 @@ class StoreBookRequest extends BookRequest
     /**
      * 入力チェックのルール。
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string>> 項目ごとの入力チェックのルール
      */
     public function rules(): array
     {
@@ -28,7 +28,7 @@ class StoreBookRequest extends BookRequest
     /**
      * エラーメッセージ。書籍の項目は Web と同じで、`user_id` の分を足す（`docs/api-spec.md`）。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目とルールごとのエラーメッセージ
      */
     public function messages(): array
     {

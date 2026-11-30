@@ -18,6 +18,9 @@ class FavoriteControllerTest extends TestCase
 
     private User $user;
 
+    /**
+     * テストで使うユーザーを作る。
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,6 +30,11 @@ class FavoriteControllerTest extends TestCase
 
     /**
      * 押した画面（Referer）を付けて、お気に入りの切り替えを送る。
+     *
+     * @param  User  $user  操作するユーザー
+     * @param  Book  $book  切り替える書籍
+     * @param  string  $referer  押した画面の URL
+     * @return TestResponse 切り替えのレスポンス
      */
     private function toggle(User $user, Book $book, string $referer): TestResponse
     {
@@ -38,7 +46,8 @@ class FavoriteControllerTest extends TestCase
     /**
      * 1 分ずつ時刻を進めながら、書籍をお気に入りに追加する。後に追加したものほど、追加日時が新しい。
      *
-     * @param  iterable<Book>  $books
+     * @param  User  $user  追加するユーザー
+     * @param  iterable<Book>  $books  追加する書籍（追加する順）
      */
     private function addFavoritesOneMinuteApart(User $user, iterable $books): void
     {
@@ -55,7 +64,8 @@ class FavoriteControllerTest extends TestCase
     /**
      * 指定した数の書籍を作り、タイトルを「書籍01」「書籍02」…にする（作った順。前方一致しないよう 2 桁にする）。
      *
-     * @return Collection<int, Book>
+     * @param  int  $count  作る冊数
+     * @return Collection<int, Book> 作った書籍（作った順）
      */
     private function createBooks(int $count): Collection
     {

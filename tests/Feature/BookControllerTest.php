@@ -22,6 +22,9 @@ class BookControllerTest extends TestCase
 
     private Genre $genre;
 
+    /**
+     * テストで使うユーザーとジャンル（小説）を作る。
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,8 +36,8 @@ class BookControllerTest extends TestCase
     /**
      * 書籍の入力値。登録・編集のどちらでも通る内容に、上書きしたい項目だけ渡す。
      *
-     * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $overrides  上書きする項目と値
+     * @return array<string, mixed> 登録・編集で送信する入力値
      */
     private function validInput(array $overrides = []): array
     {
@@ -53,7 +56,9 @@ class BookControllerTest extends TestCase
     /**
      * ジャンルを 1 つ付けた書籍を作る。
      *
-     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $attributes  上書きする書籍の項目（`user_id` は `$owner` で決まる）
+     * @param  ?User  $owner  登録者。省略すると `$this->user`
+     * @return Book 作った書籍
      */
     private function createBook(array $attributes = [], ?User $owner = null): Book
     {
@@ -65,6 +70,9 @@ class BookControllerTest extends TestCase
 
     /**
      * 処理の間に実行された SQL の数を数える。
+     *
+     * @param  callable  $callback  SQL の数を数える処理
+     * @return int 実行された SQL の数
      */
     private function countQueries(callable $callback): int
     {
@@ -349,7 +357,9 @@ class BookControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, int, string}>
+     * 文字数に上限がある項目。
+     *
+     * @return array<string, array{string, int, string}> ケース名と、項目名・上限の文字数・超えたときのメッセージ
      */
     public static function lengthBoundaryProvider(): array
     {
@@ -373,7 +383,9 @@ class BookControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * 登録できない形の ISBN。
+     *
+     * @return array<string, array{string}> ケース名と、送信する ISBN
      */
     public static function invalidIsbnProvider(): array
     {
@@ -405,7 +417,9 @@ class BookControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * 登録できない形の出版日。
+     *
+     * @return array<string, array{string}> ケース名と、送信する出版日
      */
     public static function invalidDateProvider(): array
     {
@@ -459,7 +473,9 @@ class BookControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, string}>
+     * 文字列だけを受け付ける項目。
+     *
+     * @return array<string, array{string, string}> ケース名と、項目名・エラーメッセージ
      */
     public static function nonStringFieldProvider(): array
     {

@@ -13,7 +13,7 @@ class GenreFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed> ジャンルの属性の初期値
      */
     public function definition(): array
     {
