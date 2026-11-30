@@ -82,7 +82,7 @@
 | TP-5-1 | 登録すると `books` と `book_genre` に行が増え、`user_id` がログイン中のユーザーになる | 正常系 | `docs/crud-matrix.md` |
 | TP-5-2 | 説明・画像URLが空でも登録でき、`null` で保存される | 正常系 | `docs/validation-rules.md`、`docs/table-definitions.md` |
 | TP-5-3 | ジャンルを複数選んで登録できる | 正常系 | `docs/validation-rules.md` |
-| TP-5-4 | 必須項目（タイトル・著者・ISBN・出版日・ジャンル）が空のとき、項目ごとのメッセージで戻る | 異常系 | `docs/screen-input-checks.md` |
+| TP-5-4 | 必須項目（タイトル・著者・ジャンル）が空のとき、項目ごとのメッセージで戻る | 異常系 | `docs/screen-input-checks.md` |
 | TP-5-5 | タイトル・著者は 255 文字で通り、256 文字で弾く | 境界値 | `docs/validation-rules.md` |
 | TP-5-6 | ISBN は 13 桁で通り、12 桁・14 桁・数字以外・ハイフン入りを弾く | 境界値 | `docs/validation-rules.md` |
 | TP-5-7 | 登録済みの ISBN を弾く | 異常系 | `docs/screen-input-checks.md` |
@@ -96,6 +96,8 @@
 | TP-5-15 | 未ログインでは開けず、送信しても保存されない | 異常系 | `docs/permission-matrix.md` |
 | TP-5-16 | ジャンルのチェックボックスが、名前順に並ぶ（Q-68） | 正常系 | `docs/screen-items.md`、`docs/questions.md` |
 | TP-5-17 | ISBN 検索は、段階 11 まで 501 と `error` を返し、未ログインでは使えない（Q-85） | 異常系 | `docs/routing.md`、`docs/questions.md` |
+| TP-5-18 | ISBN と出版日が空でも登録でき、`null` で保存される（Q-80） | 境界値 | `docs/validation-rules.md` |
+| TP-5-19 | ISBN の無い書籍は、2 冊以上登録できる（Q-80） | 境界値 | `docs/validation-rules.md` |
 
 ## 6. 書籍編集画面
 
@@ -115,6 +117,7 @@
 | TP-6-12 | 途中で失敗すると、`books` の更新も残らない（Q-05） | 異常系 | `docs/error-handling.md` |
 | TP-6-13 | ジャンルのチェックボックスが、名前順に並ぶ（Q-68） | 正常系 | `docs/screen-items.md`、`docs/questions.md` |
 | TP-6-14 | ISBN と出版日が無い書籍の編集画面が、2 つの欄を空にして開く（Q-80） | 境界値 | `docs/screen-items.md` |
+| TP-6-15 | ISBN と出版日を空にして更新すると、元の値が消える（Q-80） | 境界値 | `docs/validation-rules.md` |
 
 ## 7. レビュー編集画面
 
@@ -254,6 +257,9 @@
 | TP-15-33 | 一覧の `links` の URL に、`keyword`・`genre_id`・`per_page` が引き継がれ、`next` をたどると同じ条件の続きが返る。空の値は付かない（Q-73） | 正常系 | `docs/api-spec.md`、`docs/questions.md` |
 | TP-15-34 | 公開API の応答（一覧・詳細・登録・エラー）の日本語が、`\u5c71`（「山」の文字コード）のようにエスケープされず、そのまま出る。`/api/` 以外の JSON は変わらない（Q-74） | 正常系 | `docs/api-spec.md`、`docs/questions.md` |
 | TP-15-35 | 公開API のエラーの JSON は、`message` を `error` に変えてもキーの順番が変わらない。422 は `error`・`errors` の順で、開発中の 500 は `error` に続けて詳細（`exception`・`file`・`line`・`trace`）が並ぶ（Q-75・Q-79） | 正常系 | `docs/error-handling.md`、`docs/questions.md` |
+| TP-15-36 | 登録は、`isbn`・`published_date` を省いても `null` でも通り、`null` で保存される（Q-80） | 境界値 | `docs/api-spec.md` |
+| TP-15-37 | 更新で `isbn`・`published_date` を省くと元の値が残り、`null` か空文字を送ると消える（Q-92） | 境界値 | `docs/api-spec.md` |
+| TP-15-38 | 更新で存在しない日付を送ると 422 になり、元の出版日が残る | 異常系 | `docs/validation-rules.md` |
 
 ## 16. 画面をまたぐ観点
 

@@ -320,12 +320,32 @@ class BookControllerTest extends TestCase
             ->assertSessionHasErrors([
                 'title' => 'タイトルは必須です。',
                 'author' => '著者は必須です。',
-                'isbn' => 'ISBNは必須です。',
-                'published_date' => '出版日は必須です。',
                 'genres' => 'ジャンルを1つ以上選択してください。',
             ])
+            ->assertSessionDoesntHaveErrors(['isbn', 'published_date'])
             ->assertSessionHasInput('description', '猫の視点で描いた小説');
         $this->assertDatabaseCount('books', 0);
+    }
+
+    public function test_store_saves_blank_isbn_and_published_date_as_null(): void
+    {
+        $this->actingAs($this->user)
+            ->post(route('books.store'), $this->validInput(['isbn' => '', 'published_date' => '']))
+            ->assertSessionHasNoErrors();
+
+        $book = Book::firstOrFail();
+        $this->assertNull($book->isbn);
+        $this->assertNull($book->published_date);
+    }
+
+    public function test_store_accepts_two_books_without_isbn(): void
+    {
+        $this->actingAs($this->user)->post(route('books.store'), $this->validInput(['isbn' => '']))
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->user)->post(route('books.store'), $this->validInput(['isbn' => '']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, Book::whereNull('isbn')->count());
     }
 
     public function test_store_keeps_genre_selection_when_validation_fails(): void
@@ -565,6 +585,19 @@ class BookControllerTest extends TestCase
         $this->assertSame('新しい題名', $book->fresh()->title);
     }
 
+    public function test_update_with_blank_isbn_and_published_date_clears_them(): void
+    {
+        $book = $this->createBook(['isbn' => '9784101010014', 'published_date' => '1905-01-01']);
+
+        $this->actingAs($this->user)
+            ->put(route('books.update', $book), $this->validInput(['isbn' => '', 'published_date' => '']))
+            ->assertSessionHasNoErrors();
+
+        $book->refresh();
+        $this->assertNull($book->isbn);
+        $this->assertNull($book->published_date);
+    }
+
     public function test_update_rejects_isbn_of_another_book(): void
     {
         $this->createBook(['isbn' => '9784101010021']);
@@ -583,7 +616,27 @@ class BookControllerTest extends TestCase
 
         $this->actingAs($this->user)
             ->put(route('books.update', $book), ['title' => ''])
-            ->assertSessionHasErrors(['title', 'author', 'isbn', 'published_date', 'genres']);
+            ->assertSessionHasErrors(['title', 'author', 'genres'])
+            ->assertSessionDoesntHaveErrors(['isbn', 'published_date']);
+    }
+
+    public function test_update_rejects_invalid_isbn_and_published_date_and_keeps_current_values(): void
+    {
+        $book = $this->createBook(['isbn' => '9784101010014', 'published_date' => '1905-01-01']);
+
+        $this->actingAs($this->user)
+            ->put(route('books.update', $book), $this->validInput([
+                'isbn' => '978410101001',
+                'published_date' => '2026-02-30',
+            ]))
+            ->assertSessionHasErrors([
+                'isbn' => 'ISBNは13桁の数字で入力してください。',
+                'published_date' => '出版日は正しい日付で入力してください。',
+            ]);
+
+        $book->refresh();
+        $this->assertSame('9784101010014', $book->isbn);
+        $this->assertSame('1905-01-01', $book->published_date->format('Y-m-d'));
     }
 
     public function test_non_owner_gets_403_for_edit_and_update_and_nothing_is_saved(): void

@@ -55,8 +55,8 @@
 | 2   | `user_id`        | 登録者ID | `BIGINT UNSIGNED`（`foreignId()`）       |      | FK   | －                | `users.id` を参照。ユーザーは削除させない（Q-31）。公開API では、リクエストの `user_id` を入れる（Q-26） |
 | 3   | `title`          | タイトル | `VARCHAR(255)`（`string()`）             |      |      | 255 文字          |                                                         |
 | 4   | `author`         | 著者     | `VARCHAR(255)`（`string()`）             |      |      | 255 文字          |                                                         |
-| 5   | `isbn`           | ISBN     | `VARCHAR(13)`（`string('isbn', 13)`）    | ○    | UK   | 数字 13 桁        | ハイフン無しの ISBN-13。★応用機能で NULL 可にした（Q-80）。NULL どうしは重複にならない。入力チェックは段階 9-6 まで必須のまま |
-| 6   | `published_date` | 出版日   | `DATE`（`date()`）                       | ○    |      | －                | ★応用機能で NULL 可にした（★DR01）。入力チェックは段階 9-6 まで必須のまま |
+| 5   | `isbn`           | ISBN     | `VARCHAR(13)`（`string('isbn', 13)`）    | ○    | UK   | 数字 13 桁        | ハイフン無しの ISBN-13。★応用機能で NULL 可にした（Q-80）。NULL どうしは重複にならない。入力も任意（段階 9-6） |
+| 6   | `published_date` | 出版日   | `DATE`（`date()`）                       | ○    |      | －                | ★応用機能で NULL 可にした（★DR01）。入力も任意（段階 9-6） |
 | 7   | `description`    | 説明     | `TEXT`（`text()`）                       | ○    |      | 16,000 文字       | `TEXT` には、どんな文字でも 16,000 文字ほどまで入る。お客さんの回答は「上限なし」だったが、この上限でよいことを確認した（Q-64） |
 | 8   | `image_url`      | 画像URL  | `VARCHAR(255)`（`string()`）             | ○    |      | 255 文字          |                                                         |
 | 9   | `created_at`     | 登録日時 | `TIMESTAMP`                              | ○    |      | －                | 書籍一覧などの「最新順」に使う（Q-13）                  |

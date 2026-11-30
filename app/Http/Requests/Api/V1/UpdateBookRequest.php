@@ -26,7 +26,7 @@ class UpdateBookRequest extends BookRequest
         return [
             'user_id' => ['sometimes', 'integer', 'exists:users,id'],
             ...$this->commonRules(),
-            'isbn' => ['required', 'digits:13', Rule::unique('books', 'isbn')->ignore($book)],
+            'isbn' => ['nullable', 'digits:13', Rule::unique('books', 'isbn')->ignore($book)],
         ];
     }
 

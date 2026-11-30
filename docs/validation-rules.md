@@ -4,7 +4,7 @@
 状態は `docs/questions.md` の状態欄を見る。
 
 - 方針は `docs/requirements.md` の「バリデーション方針」に書かれている。このファイルは、その方針をもとに設計した具体的なルール。
-- 範囲は基本機能のみ。★応用機能（`published_date` の nullable 化、Sanctum 導入後の登録者IDの見直し、読書計画）は含めない。
+- 範囲は、基本機能と、段階 9-6 の出版日・ISBN の任意化。ほかの★応用機能（Sanctum 導入後の登録者IDの見直し、読書計画）は含めない。
 - 「Laravel のルール」列は実装するときのルールの案。
 
 文字数の上限の決め方：DB の列の長さは開発側で決める（`docs/table-definitions.md`）。入力チェックの上限は、お客さんと相談して決める（Q-59）。相談の結果が列の長さを超えるときは、列も長くする。
@@ -17,14 +17,16 @@ FormRequest：登録 `StoreBookRequest`、編集 `UpdateBookRequest`（名前は
 | -------- | ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------- | -------- |
 | タイトル | `title`          | 必須・255 文字以内                                   | `required`, `string`, `max:255`                                    | 必須項目を検証                    | Q-11 |
 | 著者     | `author`         | 必須・255 文字以内                                   | `required`, `string`, `max:255`                                    | 必須項目を検証                    | Q-11 |
-| ISBN     | `isbn`           | 必須・ハイフン無しの数字 13 桁・ユニーク             | `required`, `digits:13`, `unique:books,isbn`                       | ISBNの桁数と一意性                | Q-11     |
-| 出版日   | `published_date` | 必須・`YYYY-MM-DD` 形式の日付（未来の日付も可）      | `required`, `date_format:Y-m-d`                                    | 有効な日付                        | Q-11     |
+| ISBN     | `isbn`           | 任意・ハイフン無しの数字 13 桁・ユニーク             | `nullable`, `digits:13`, `unique:books,isbn`                       | ISBNの桁数と一意性                | Q-11・Q-80 |
+| 出版日   | `published_date` | 任意・`YYYY-MM-DD` 形式の日付（未来の日付も可）      | `nullable`, `date_format:Y-m-d`                                    | 有効な日付                        | Q-11・Q-91 |
 | 説明     | `description`    | 任意・16000 文字以内                                 | `nullable`, `string`, `max:16000`                                  | －                                | Q-11・Q-59・Q-64 |
 | 画像URL  | `image_url`      | 任意・URL 形式・255 文字以内                         | `nullable`, `url`, `max:255`                                       | 指定された場合は URL 形式         | Q-11・Q-59 |
 | ジャンル | `genres`         | 必須・1 つ以上                                       | `required`, `array`, `min:1`                                       | 1つ以上選択                       | Q-11     |
 |          | `genres.*`       | 存在するジャンルのみ                                 | `integer`, `exists:genres,id`                                      | －                                | Q-11     |
 
 編集のときの違い：ISBN の一意性チェックから自分自身を除く（`Rule::unique('books', 'isbn')->ignore($book)`）。要件「書籍編集」に記載あり。
+
+ISBN と出版日の任意化：要件「★ 書籍登録・編集」は、任意にする項目を自分で決めるとしている。出版日（要件「★DR01」）に加えて、ISBN も任意にする（Q-80）。空のときは `NULL` で保存し、ISBN の無い書籍どうしは重複にならない。
 
 説明の上限：お客さんの回答は「上限なし」（Q-59）。ただし、DB の列（`text`、どんな文字でも 16,000 文字ほどまで入る）に入りきらない値は、保存のときに DB エラー（500 エラー）になるため、入力チェックで 16,000 文字までに止める。この上限でよいことを確認した（Q-64）。
 
@@ -41,6 +43,7 @@ FormRequest：登録 `Api\V1\StoreBookRequest`、編集 `Api\V1\UpdateBookReques
 |            |           | 編集：任意・送られたときは `users` に存在する ID（作成者を変更する） | `sometimes`, `integer`, `exists:users,id` | 公開API書籍登録と同等        | Q-41     |
 
 - 編集のときは、Web と同じく ISBN の一意性チェックから自分自身を除く。要件「公開API 書籍編集」に記載あり。
+- 編集で `isbn`・`published_date` を送らなければ、元の値を残す。`null` か空文字を送ると消える（Q-92）。
 - エラー時は Laravel 標準の 422 JSON（`error` と `errors`）を返す（Q-28）。
 
 ## 公開API 書籍一覧
