@@ -461,10 +461,26 @@ class BookControllerTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath('errors.title', ['タイトルは必須です。'])
             ->assertJsonPath('errors.author', ['著者は必須です。'])
-            ->assertJsonPath('errors.isbn', ['ISBNは必須です。'])
-            ->assertJsonPath('errors.published_date', ['出版日は必須です。'])
-            ->assertJsonPath('errors.genres', ['ジャンルを1つ以上選択してください。']);
+            ->assertJsonPath('errors.genres', ['ジャンルを1つ以上選択してください。'])
+            ->assertJsonMissingValidationErrors(['isbn', 'published_date']);
         $this->assertSame(0, Book::count());
+    }
+
+    public function test_store_accepts_omitted_or_null_isbn_and_published_date(): void
+    {
+        $omitted = $this->validInput();
+        unset($omitted['isbn'], $omitted['published_date']);
+
+        $this->postJson('/api/v1/books', $omitted)
+            ->assertCreated()
+            ->assertJsonPath('data.isbn', null)
+            ->assertJsonPath('data.published_date', null);
+        $this->postJson('/api/v1/books', $this->validInput(['isbn' => null, 'published_date' => null]))
+            ->assertCreated()
+            ->assertJsonPath('data.isbn', null)
+            ->assertJsonPath('data.published_date', null);
+
+        $this->assertSame(2, Book::whereNull('isbn')->whereNull('published_date')->count());
     }
 
     public function test_store_applies_the_same_rules_as_the_web_form(): void
@@ -539,7 +555,7 @@ class BookControllerTest extends TestCase
         $this->assertSame($newOwner->id, $book->fresh()->user_id);
     }
 
-    public function test_update_requires_all_book_fields_for_put_and_patch(): void
+    public function test_update_requires_the_required_book_fields_for_put_and_patch(): void
     {
         $book = $this->createBook(['isbn' => '9784873115658']);
 
@@ -549,8 +565,65 @@ class BookControllerTest extends TestCase
             ->assertJsonPath('errors.genres', ['ジャンルを1つ以上選択してください。']);
         $this->patchJson("/api/v1/books/{$book->id}", ['title' => '題名だけ'])
             ->assertStatus(422)
-            ->assertJsonPath('errors.isbn', ['ISBNは必須です。']);
+            ->assertJsonPath('errors.author', ['著者は必須です。']);
         $this->assertNotSame('題名だけ', $book->fresh()->title);
+    }
+
+    public function test_update_keeps_isbn_and_published_date_when_omitted(): void
+    {
+        $book = $this->createBook(['isbn' => '9784873115658', 'published_date' => '2012-06-23']);
+        $input = $this->validInput();
+        unset($input['isbn'], $input['published_date']);
+
+        $this->putJson("/api/v1/books/{$book->id}", $input)
+            ->assertOk()
+            ->assertJsonPath('data.isbn', '9784873115658')
+            ->assertJsonPath('data.published_date', '2012-06-23');
+        $this->patchJson("/api/v1/books/{$book->id}", $input)
+            ->assertOk()
+            ->assertJsonPath('data.isbn', '9784873115658')
+            ->assertJsonPath('data.published_date', '2012-06-23');
+    }
+
+    /**
+     * @dataProvider emptyValueProvider
+     */
+    public function test_update_clears_isbn_and_published_date_when_sent_empty(?string $empty): void
+    {
+        $book = $this->createBook(['isbn' => '9784873115658', 'published_date' => '2012-06-23']);
+
+        $this->putJson("/api/v1/books/{$book->id}", $this->validInput(['isbn' => $empty, 'published_date' => $empty]))
+            ->assertOk()
+            ->assertJsonPath('data.isbn', null)
+            ->assertJsonPath('data.published_date', null);
+
+        $book->refresh();
+        $this->assertNull($book->isbn);
+        $this->assertNull($book->published_date);
+    }
+
+    /**
+     * 値を消す指定として送る値。
+     *
+     * @return array<string, array{?string}> ケース名と、送信する値
+     */
+    public static function emptyValueProvider(): array
+    {
+        return [
+            'null' => [null],
+            '空文字' => [''],
+        ];
+    }
+
+    public function test_update_rejects_nonexistent_date_and_keeps_current_date(): void
+    {
+        $book = $this->createBook(['published_date' => '2012-06-23']);
+
+        $this->putJson("/api/v1/books/{$book->id}", $this->validInput(['published_date' => '2026-02-30']))
+            ->assertStatus(422)
+            ->assertJsonPath('errors.published_date', ['出版日は正しい日付で入力してください。']);
+
+        $this->assertSame('2012-06-23', $book->fresh()->published_date->format('Y-m-d'));
     }
 
     public function test_update_allows_own_isbn_but_rejects_isbn_of_another_book(): void
