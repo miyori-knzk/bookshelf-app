@@ -314,16 +314,17 @@ class BookControllerTest extends TestCase
     {
         $response = $this->actingAs($this->user)
             ->from(route('books.create'))
-            ->post(route('books.store'), ['author' => '夏目漱石']);
+            ->post(route('books.store'), ['description' => '猫の視点で描いた小説']);
 
         $response->assertRedirect(route('books.create'))
             ->assertSessionHasErrors([
                 'title' => 'タイトルは必須です。',
+                'author' => '著者は必須です。',
                 'isbn' => 'ISBNは必須です。',
                 'published_date' => '出版日は必須です。',
                 'genres' => 'ジャンルを1つ以上選択してください。',
             ])
-            ->assertSessionHasInput('author', '夏目漱石');
+            ->assertSessionHasInput('description', '猫の視点で描いた小説');
         $this->assertDatabaseCount('books', 0);
     }
 
