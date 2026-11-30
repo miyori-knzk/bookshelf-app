@@ -46,6 +46,8 @@ class User extends Authenticatable
 
     /**
      * お気に入りにしている書籍。
+     *
+     * @return BelongsToMany お気に入りの書籍との関連（`favorites`）
      */
     public function favoriteBooks(): BelongsToMany
     {
@@ -54,6 +56,8 @@ class User extends Authenticatable
 
     /**
      * いいねしているレビュー。
+     *
+     * @return BelongsToMany いいねしたレビューとの関連（`review_likes`）
      */
     public function likedReviews(): BelongsToMany
     {

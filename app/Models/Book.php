@@ -46,6 +46,8 @@ class Book extends Model
 
     /**
      * 登録者。
+     *
+     * @return BelongsTo 登録者との関連
      */
     public function user(): BelongsTo
     {
@@ -54,6 +56,8 @@ class Book extends Model
 
     /**
      * 書籍に付いているジャンル。
+     *
+     * @return BelongsToMany ジャンルとの関連（`book_genre`）
      */
     public function genres(): BelongsToMany
     {
@@ -62,6 +66,8 @@ class Book extends Model
 
     /**
      * 書籍のレビュー。
+     *
+     * @return HasMany レビューとの関連
      */
     public function reviews(): HasMany
     {
@@ -75,8 +81,10 @@ class Book extends Model
      * エスケープではなく普通の文字として検索する（Q-55）。ジャンルと両方指定したときは、両方に当てはまる書籍に絞る。
      * どちらも `null` なら、絞り込まない。
      *
-     * @param  Builder<Book>  $query
-     * @return Builder<Book>
+     * @param  Builder<Book>  $query  絞り込みを足すクエリ
+     * @param  ?string  $keyword  タイトルか著者に含まれる文字列。`null` なら絞り込まない
+     * @param  ?int  $genreId  ジャンルの ID。`null` なら絞り込まない
+     * @return Builder<Book> 条件を足したクエリ
      */
     public function scopeFilter(Builder $query, ?string $keyword, ?int $genreId): Builder
     {
@@ -97,6 +105,8 @@ class Book extends Model
      *
      * 登録者・ジャンル・レビュー（投稿者つき、新しい順。同じ日時は ID の大きい順。Q-14・Q-50）と、
      * 平均評価（`reviews_avg_rating`）・レビュー件数（`reviews_count`）。
+     *
+     * @return self 関連と集計を読み込んだ、この書籍
      */
     public function loadDetail(): self
     {
@@ -119,7 +129,7 @@ class Book extends Model
      * 平均評価（`reviews_avg_rating`）とレビュー件数（`reviews_count`）は、集計して付ける。
      *
      * @param  int  $limit  返す件数（TOP10）
-     * @return Collection<int, Book>
+     * @return Collection<int, Book> 順位の順の書籍
      */
     public static function ranking(int $limit = 10): Collection
     {
@@ -143,6 +153,7 @@ class Book extends Model
      *
      * @param  array<string, mixed>  $attributes  書籍の項目（`user_id` を含む）
      * @param  array<int, int|string>  $genreIds  紐付けるジャンルの ID
+     * @return self 登録した書籍
      */
     public static function createWithGenres(array $attributes, array $genreIds): self
     {

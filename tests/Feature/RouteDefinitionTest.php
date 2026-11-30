@@ -18,7 +18,7 @@ class RouteDefinitionTest extends TestCase
     /**
      * docs/routing.md のルート（メソッド、URI、ルート名）。URI の `{book}` などは ID の場所。
      *
-     * @return array<string, array{string, string, string}>
+     * @return array<string, array{string, string, string}> ケース名と、メソッド・URI・ルート名
      */
     public static function routeProvider(): array
     {
@@ -70,7 +70,7 @@ class RouteDefinitionTest extends TestCase
     /**
      * ログインが必要な Web ルート。
      *
-     * @return array<string, array{string, string}>
+     * @return array<string, array{string, string}> ケース名と、メソッド・URI
      */
     public static function authRouteProvider(): array
     {
@@ -84,7 +84,7 @@ class RouteDefinitionTest extends TestCase
     /**
      * ★応用機能の仮のルート（501 を返す）。本体を作った段階で、そのルートをここから外す。
      *
-     * @return array<string, array{string, string}>
+     * @return array<string, array{string, string}> ケース名と、メソッド・URI
      */
     public static function stubRouteProvider(): array
     {
@@ -103,6 +103,9 @@ class RouteDefinitionTest extends TestCase
 
     /**
      * URI の `{book}` などを ID（1）に置き換えて、リクエストに使える URI にする。
+     *
+     * @param  string  $uri  `{book}` などを含む URI
+     * @return string ID を入れた URI
      */
     private function concreteUri(string $uri): string
     {

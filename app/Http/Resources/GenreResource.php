@@ -14,7 +14,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class GenreResource extends JsonResource
 {
     /**
-     * @return array<string, mixed>
+     * ジャンルを、公開API で返す形の配列にする。
+     *
+     * @param  Request  $request  受け付けたリクエスト
+     * @return array<string, mixed> ID と名前
      */
     public function toArray(Request $request): array
     {

@@ -18,7 +18,9 @@ class UnescapedUnicodeJson
     /**
      * `/api/` の JSON の応答に、`JSON_UNESCAPED_UNICODE` を付ける。
      *
-     * @param  Closure(Request): Response  $next
+     * @param  Request  $request  受け付けたリクエスト
+     * @param  Closure(Request): Response  $next  次の処理
+     * @return Response 次の処理の応答（`/api/` の JSON は、日本語をエスケープしない設定にしたもの）
      */
     public function handle(Request $request, Closure $next): Response
     {

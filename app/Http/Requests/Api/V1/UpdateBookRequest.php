@@ -16,7 +16,7 @@ class UpdateBookRequest extends BookRequest
     /**
      * 入力チェックのルール。ISBN の一意性のチェックからは、更新する書籍自身を除く。
      *
-     * @return array<string, array<int, mixed>>
+     * @return array<string, array<int, mixed>> 項目ごとの入力チェックのルール
      */
     public function rules(): array
     {
@@ -33,7 +33,7 @@ class UpdateBookRequest extends BookRequest
     /**
      * エラーメッセージ。書籍の項目は Web と同じで、`user_id` の分を足す（`docs/api-spec.md`）。
      *
-     * @return array<string, string>
+     * @return array<string, string> 項目とルールごとのエラーメッセージ
      */
     public function messages(): array
     {

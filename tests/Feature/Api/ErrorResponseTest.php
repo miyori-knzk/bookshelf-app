@@ -117,6 +117,21 @@ class ErrorResponseTest extends TestCase
         $response->assertStatus(500)->assertExactJson(['error' => 'サーバーでエラーが発生しました。']);
     }
 
+    public function test_renaming_message_to_error_keeps_the_key_order(): void
+    {
+        // 422（入力エラー）と、開発中（`APP_DEBUG=true`）の詳細つきの 500 は、標準の JSON のキーの順番のまま、`message` だけを `error` にする
+        config(['app.debug' => true, 'logging.default' => 'null']);
+        Route::get('/api/v1/test-error', fn () => throw new \RuntimeException('boom'));
+
+        $invalid = $this->postJson('/api/v1/books', []);
+        $unexpected = $this->getJson('/api/v1/test-error');
+
+        $invalid->assertStatus(422);
+        $this->assertSame(['error', 'errors'], array_keys($invalid->json()));
+        $unexpected->assertStatus(500)->assertJsonPath('error', 'boom');
+        $this->assertSame(['error', 'exception', 'file', 'line', 'trace'], array_keys($unexpected->json()));
+    }
+
     public function test_error_messages_are_not_unicode_escaped(): void
     {
         // 日本語が `\u5c71`（「山」の文字コード）のような記号にならず、そのまま入る（Q-74）。ルートが無い 404 や、`api` グループの外のエラーも対象

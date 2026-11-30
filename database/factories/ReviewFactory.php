@@ -15,7 +15,7 @@ class ReviewFactory extends Factory
     /**
      * Define the model's default state.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed> レビューの属性の初期値
      */
     public function definition(): array
     {

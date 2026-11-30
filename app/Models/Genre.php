@@ -24,6 +24,8 @@ class Genre extends Model
 
     /**
      * ジャンルに付いている書籍。
+     *
+     * @return BelongsToMany 書籍との関連（`book_genre`）
      */
     public function books(): BelongsToMany
     {

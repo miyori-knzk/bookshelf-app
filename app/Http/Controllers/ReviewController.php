@@ -20,6 +20,10 @@ class ReviewController extends Controller
      * レビューを投稿する（F-11）。
      *
      * 同じ人が同じ書籍に何件でも投稿できる（Q-20）。
+     *
+     * @param  ReviewRequest  $request  評価とコメント（入力チェック済み）
+     * @param  Book  $book  レビューする書籍
+     * @return RedirectResponse 書籍詳細への移動
      */
     public function store(ReviewRequest $request, Book $book): RedirectResponse
     {
@@ -33,6 +37,9 @@ class ReviewController extends Controller
 
     /**
      * レビュー編集画面を表示する（F-12）。
+     *
+     * @param  Review  $review  編集するレビュー
+     * @return View レビュー編集画面
      */
     public function edit(Review $review): View
     {
@@ -45,6 +52,10 @@ class ReviewController extends Controller
      * レビューを更新する（F-12）。
      *
      * 入力チェックは認可より先に動く（Q-52）。
+     *
+     * @param  ReviewRequest  $request  評価とコメント（入力チェック済み）
+     * @param  Review  $review  更新するレビュー
+     * @return RedirectResponse レビューの書籍の詳細への移動
      */
     public function update(ReviewRequest $request, Review $review): RedirectResponse
     {
@@ -59,6 +70,9 @@ class ReviewController extends Controller
      * レビューを削除する（F-13）。
      *
      * そのレビューへのいいねは、外部キーの連鎖削除で一緒に消える（Q-12）。
+     *
+     * @param  Review  $review  削除するレビュー
+     * @return RedirectResponse 削除したレビューの書籍の詳細への移動
      */
     public function destroy(Review $review): RedirectResponse
     {

@@ -20,6 +20,9 @@ class FavoriteController extends Controller
      * お気に入りに追加した日時の新しい順に 10 件ずつ出す。同じ日時のものは `favorites.id` の大きい順（Q-23・Q-50）。
      * 開いたページが最後のページより後ろのときは、書籍がある最後のページへ移動する。お気に入りが 0 件のときは
      * 1 ページ目へ移動する（Q-56）。
+     *
+     * @param  Request  $request  ログイン中のユーザーを持つリクエスト（`page` でページを指定）
+     * @return View|RedirectResponse お気に入り一覧画面。開いたページが後ろすぎるときは、最後のページへの移動
      */
     public function index(Request $request): View|RedirectResponse
     {
@@ -41,6 +44,10 @@ class FavoriteController extends Controller
      *
      * お気に入り済みなら解除し、まだなら追加する。終わったら、押した画面（書籍詳細またはお気に入り一覧）へ戻る。
      * Referer が無いときは `back()` の標準の動きにして、直前の画面も無ければ `/` へ移動する（Q-45・Q-70）。
+     *
+     * @param  Request  $request  ログイン中のユーザーを持つリクエスト
+     * @param  Book  $book  切り替える書籍
+     * @return RedirectResponse 押した画面への移動
      */
     public function toggle(Request $request, Book $book): RedirectResponse
     {

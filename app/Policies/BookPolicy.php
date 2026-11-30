@@ -12,6 +12,10 @@ class BookPolicy
 {
     /**
      * 書籍を編集・更新できるか（F-04）。
+     *
+     * @param  User  $user  操作するユーザー
+     * @param  Book  $book  対象の書籍
+     * @return bool 登録者本人なら true
      */
     public function update(User $user, Book $book): bool
     {
@@ -20,6 +24,10 @@ class BookPolicy
 
     /**
      * 書籍を削除できるか（F-05）。
+     *
+     * @param  User  $user  操作するユーザー
+     * @param  Book  $book  対象の書籍
+     * @return bool 登録者本人なら true
      */
     public function delete(User $user, Book $book): bool
     {

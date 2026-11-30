@@ -20,6 +20,9 @@ class ReviewControllerTest extends TestCase
 
     private Book $book;
 
+    /**
+     * テストで使うユーザーと書籍を作る。
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -31,8 +34,8 @@ class ReviewControllerTest extends TestCase
     /**
      * レビューの入力値。投稿・編集のどちらでも通る内容に、上書きしたい項目だけ渡す。
      *
-     * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $overrides  上書きする項目と値
+     * @return array<string, mixed> 投稿・編集で送信する入力値
      */
     private function validInput(array $overrides = []): array
     {
@@ -42,7 +45,9 @@ class ReviewControllerTest extends TestCase
     /**
      * 投稿画面（書籍詳細）から投稿を送る。入力エラーのときの戻り先は、直前の画面（書籍詳細）になる。
      *
-     * @param  array<string, mixed>  $input
+     * @param  User  $user  投稿するユーザー
+     * @param  array<string, mixed>  $input  送信する入力値
+     * @return TestResponse 投稿のレスポンス
      */
     private function postReview(User $user, array $input): TestResponse
     {
@@ -54,7 +59,10 @@ class ReviewControllerTest extends TestCase
     /**
      * 編集画面から更新を送る。入力エラーのときの戻り先は、直前の画面（編集画面）になる。
      *
-     * @param  array<string, mixed>  $input
+     * @param  User  $user  更新するユーザー
+     * @param  Review  $review  更新するレビュー
+     * @param  array<string, mixed>  $input  送信する入力値
+     * @return TestResponse 更新のレスポンス
      */
     private function putReview(User $user, Review $review, array $input): TestResponse
     {
@@ -63,6 +71,13 @@ class ReviewControllerTest extends TestCase
             ->put(route('reviews.update', $review), $input);
     }
 
+    /**
+     * テストで使う書籍に、レビューを作る。
+     *
+     * @param  ?User  $owner  投稿者。省略すると `$this->user`
+     * @param  array<string, mixed>  $attributes  上書きするレビューの項目
+     * @return Review 作ったレビュー
+     */
     private function createReview(?User $owner = null, array $attributes = []): Review
     {
         return Review::factory()->create([
@@ -144,7 +159,9 @@ class ReviewControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{int}>
+     * 受け付ける評価の境界値。
+     *
+     * @return array<string, array{int}> ケース名と、送信する評価
      */
     public static function validRatingProvider(): array
     {
@@ -163,7 +180,9 @@ class ReviewControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * 受け付けない評価。
+     *
+     * @return array<string, array{string}> ケース名と、送信する評価
      */
     public static function invalidRatingProvider(): array
     {

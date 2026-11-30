@@ -31,6 +31,9 @@ class BookController extends Controller
      *
      * キーワード・ジャンルで絞り込み、登録日時の新しい順に並べる。同じ日時のものは ID の大きい順（Q-27・Q-50）。
      * 次のページなどの URL（`links`）には、絞り込みと 1 ページの件数の条件を引き継ぐ（Q-73）。
+     *
+     * @param  IndexBookRequest  $request  絞り込みと件数の条件（入力チェック済み）
+     * @return AnonymousResourceCollection ページ分けした書籍の一覧
      */
     public function index(IndexBookRequest $request): AnonymousResourceCollection
     {
@@ -52,6 +55,9 @@ class BookController extends Controller
 
     /**
      * 書籍の詳細を JSON で返す（F-22）。存在しない ID は 404（例外ハンドラーが返す）。
+     *
+     * @param  Book  $book  表示する書籍
+     * @return BookResource 書籍詳細の形の書籍
      */
     public function show(Book $book): BookResource
     {
@@ -62,6 +68,9 @@ class BookController extends Controller
      * 書籍を登録する（F-23）。
      *
      * 登録者は、リクエストの `user_id`（Q-26）。登録した書籍を、書籍詳細と同じ形で 201 で返す（Q-57）。
+     *
+     * @param  StoreBookRequest  $request  登録する書籍の項目（入力チェック済み）
+     * @return JsonResponse 登録した書籍（ステータス 201）
      */
     public function store(StoreBookRequest $request): JsonResponse
     {
@@ -76,6 +85,10 @@ class BookController extends Controller
      * 書籍を更新する（F-24）。
      *
      * `user_id` は、送られたときだけ登録者を変える（Q-41）。更新後の書籍を、書籍詳細と同じ形で返す（Q-57）。
+     *
+     * @param  UpdateBookRequest  $request  更新する書籍の項目（入力チェック済み）
+     * @param  Book  $book  更新する書籍
+     * @return BookResource 更新後の書籍
      */
     public function update(UpdateBookRequest $request, Book $book): BookResource
     {
@@ -90,6 +103,9 @@ class BookController extends Controller
      * 書籍を削除する（F-25）。
      *
      * 紐付くジャンル・お気に入り・レビュー・いいねは、外部キーの連鎖削除で一緒に消える（Q-12）。本文なしの 204。
+     *
+     * @param  Book  $book  削除する書籍
+     * @return Response 本文なしの応答（ステータス 204）
      */
     public function destroy(Book $book): Response
     {

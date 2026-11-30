@@ -13,7 +13,7 @@ class UpdateBookRequest extends BookRequest
     /**
      * 入力チェックのルール。ISBN の一意性のチェックからは、編集中の書籍自身を除く。
      *
-     * @return array<string, array<int, mixed>>
+     * @return array<string, array<int, mixed>> 項目ごとの入力チェックのルール
      */
     public function rules(): array
     {

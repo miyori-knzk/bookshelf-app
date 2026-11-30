@@ -21,6 +21,7 @@ class RankingControllerTest extends TestCase
      *
      * @param  array<int, int>  $ratings  レビューの評価（1 件ずつ）
      * @param  array<string, mixed>  $attributes  書籍の項目
+     * @return Book 作った書籍
      */
     private function createBookWithRatings(array $ratings, array $attributes = []): Book
     {
@@ -39,7 +40,7 @@ class RankingControllerTest extends TestCase
     /**
      * 画面に渡された書籍の ID を、順位の順に取り出す。
      *
-     * @return array<int, int>
+     * @return array<int, int> 書籍の ID（順位の順）
      */
     private function rankedIds(): array
     {
@@ -51,6 +52,9 @@ class RankingControllerTest extends TestCase
 
     /**
      * 処理の間に実行された SQL の数を数える。
+     *
+     * @param  callable  $callback  SQL の数を数える処理
+     * @return int 実行された SQL の数
      */
     private function countQueries(callable $callback): int
     {
