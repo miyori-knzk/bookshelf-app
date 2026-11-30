@@ -620,6 +620,25 @@ class BookControllerTest extends TestCase
             ->assertSessionDoesntHaveErrors(['isbn', 'published_date']);
     }
 
+    public function test_update_rejects_invalid_isbn_and_published_date_and_keeps_current_values(): void
+    {
+        $book = $this->createBook(['isbn' => '9784101010014', 'published_date' => '1905-01-01']);
+
+        $this->actingAs($this->user)
+            ->put(route('books.update', $book), $this->validInput([
+                'isbn' => '978410101001',
+                'published_date' => '2026-02-30',
+            ]))
+            ->assertSessionHasErrors([
+                'isbn' => 'ISBNは13桁の数字で入力してください。',
+                'published_date' => '出版日は正しい日付で入力してください。',
+            ]);
+
+        $book->refresh();
+        $this->assertSame('9784101010014', $book->isbn);
+        $this->assertSame('1905-01-01', $book->published_date->format('Y-m-d'));
+    }
+
     public function test_non_owner_gets_403_for_edit_and_update_and_nothing_is_saved(): void
     {
         $book = $this->createBook(['title' => '元の題名']);
