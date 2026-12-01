@@ -221,7 +221,7 @@ class ForeignKeyTest extends TestCase
     }
 
     /**
-     * 読書計画の行を作る。`ReadingPlan` モデルを作る段階 12 で、Eloquent に書き換える。
+     * 読書計画の行を作る。段階 12 で、Eloquent に書き換える。
      *
      * @param  User  $user  計画を持つユーザー
      * @param  Book  $book  対象の書籍
