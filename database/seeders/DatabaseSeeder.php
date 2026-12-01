@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * 依存関係の順（ユーザー → ジャンル → 書籍 → レビュー → お気に入り → いいね）にシーダーを呼ぶ。
+     * 依存関係の順（ユーザー → ジャンル → 書籍 → レビュー → お気に入り → いいね → 読書計画）にシーダーを呼ぶ。
      */
     public function run(): void
     {
@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             ReviewSeeder::class,
             FavoriteSeeder::class,
             ReviewLikeSeeder::class,
+            ReadingPlanSeeder::class,
         ]);
     }
 }

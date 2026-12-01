@@ -86,7 +86,7 @@ PHP HTML CSS
 
 ## シーディング
 
-基本機能で必要になる部分のみ記載。
+基本機能の分と、★応用機能の分（★ の付いた見出し）を記載。
 
 ### UserSeeder
 
@@ -169,6 +169,44 @@ review_likes テーブルにいいねデータを投入する。
 6. ReviewLikeSeeder
 
 `sail artisan db:seed` でまとめて投入できるようにする。
+
+### ★ BookSeeder
+
+- 登録者を `User::first()` → `$users->random()->id` に変更（ランダムユーザー割当。マイ読書レポートで複数ユーザーの所有書籍を表示するため）。
+- 書籍タイトル・著者・ISBN・出版日・説明・画像URL・ジャンル紐付けは基本機能版と同一（変更不要）。
+
+### ★ ReviewSeeder
+
+- 評価を1〜5の全範囲に拡大（基本の3〜5から変更。マイ読書レポートの評価分布グラフが意味のある分布になるため）。
+- コメントを評価別日本語テンプレート5段階に変更:
+    - 5: 「素晴らしい本でした！」「人生が変わりました。」「何度も読み返しています。」
+    - 4: 「とても参考になりました。」「読みやすくておすすめです。」「期待通りの内容でした。」
+    - 3: 「普通でした。」「可もなく不可もなく。」「期待したほどではなかった。」
+    - 2: 「少し期待外れでした。」「内容が薄い印象。」「もう少し深掘りしてほしかった。」
+    - 1: 「残念ながら合いませんでした。」「期待と違いました。」
+- レビュー件数をランダム化: 各書籍に2〜4件（`rand(2, 4)`）。
+- 投稿者をランダム化: `$users->random($reviewCount)` で選出。
+
+### ★ ReadingPlanSeeder
+
+reading_plans テーブルに読書計画データを 6 件投入する。
+採点者がいつ実行しても同じ挙動になるよう、`Carbon::today()` 起点で動的に target_date を設定する。
+動作確認の効率を考えて、主要シナリオは 1 ユーザーに集約する。
+
+山田太郎（主要シナリオ集約、ID 1〜5）:
+
+1. target_date = `Carbon::today()->addDays(3)` / status = 'in_progress' → 3日前リマインダー対象
+2. target_date = `Carbon::today()` / status = 'in_progress' → 当日リマインダー対象
+3. target_date = `Carbon::today()->subDays(3)` / status = 'in_progress' → バッチで Auto-expire 化 + 3日後再エンゲージメント対象（二重シナリオ）
+4. target_date = `Carbon::today()->addDays(7)` / status = 'in_progress' → リマインダー対象外
+5. target_date = `Carbon::today()->subDays(10)` / status = 'completed' / completed_at = `Carbon::today()->subDays(5)` → 完了済み
+
+鈴木花子（他ユーザー認可テスト用、ID 6）:
+
+6. target_date = `Carbon::today()->addDays(5)` / status = 'in_progress' → 山田太郎ログイン中に URL /reading-plans/6/edit 直打ちで 403 確認
+
+book_id は計画ごとに異なる書籍を割り当てる（同一ユーザー in_progress 重複制御に抵触しないよう）。
+`create` を使用。
 
 ## APIエンドポイント一覧
 

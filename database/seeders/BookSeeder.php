@@ -10,12 +10,12 @@ use Illuminate\Database\Seeder;
 class BookSeeder extends Seeder
 {
     /**
-     * 書籍 11 件を登録する。登録者は最初のユーザー（山田太郎）。
-     * ISBN が同じ書籍は作り直さず、ジャンルの紐付けは同期する。
+     * 書籍 11 件を登録する。登録者は、書籍ごとにユーザーからランダムに選ぶ。
+     * ISBN が同じ書籍は作り直さず（登録者も変わらない）、ジャンルの紐付けは同期する。
      */
     public function run(): void
     {
-        $user = User::first();
+        $users = User::all();
 
         collect([
             [
@@ -106,11 +106,11 @@ class BookSeeder extends Seeder
                 'genres' => ['ビジネス', '歴史'],
                 'description' => '一つの箱が世界の物流と経済をどう変えたかを描く、コンテナ誕生の物語。',
             ],
-        ])->each(function (array $data, int $index) use ($user): void {
+        ])->each(function (array $data, int $index) use ($users): void {
             $book = Book::firstOrCreate(
                 ['isbn' => $data['isbn']],
                 [
-                    'user_id' => $user->id,
+                    'user_id' => $users->random()->id,
                     'title' => $data['title'],
                     'author' => $data['author'],
                     'published_date' => $data['published_date'],
