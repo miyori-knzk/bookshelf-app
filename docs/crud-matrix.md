@@ -1,6 +1,6 @@
 # CRUD表
 
-機能（`docs/features.md` の F-xx）ごとに、どのテーブルをどう操作するかをまとめたもの。範囲は基本機能のみ。
+機能（`docs/features.md` の F-xx）ごとに、どのテーブルをどう操作するかをまとめたもの。範囲は基本機能と、段階 10 の F-26。
 テーブルは `docs/table-definitions.md`、つながりは `docs/er-diagram.md` を参照。
 
 ## 表の見かた
@@ -49,6 +49,7 @@
 | F-23 | API 書籍登録           | R     | C・R  | R      | C          | R       | －         | －            | Q-26（`exists:users,id`）、Q-28（Web と同じ入力チェック）、Q-57（レスポンス）、Q-05 |
 | F-24 | API 書籍更新           | R     | R・U  | R      | R・C・D    | R       | －         | －            | Q-28・Q-41（作成者を変更できる）、Q-57（レスポンス）、Q-05 |
 | F-25 | API 書籍削除           | －     | R・D  | －      | D（cascade） | D（cascade） | D（cascade） | D（cascade） | Q-12（公開API も同じ）、Q-05 |
+| F-26 | 書籍の検索・絞り込み・並び替え | －     | R     | R      | R          | R       | －         | －            | `books/index` の検索フォーム（ジャンルの選択肢、`exists:genres,id`、評価順の平均評価と件数） |
 
 ## 行ごとの補足
 
