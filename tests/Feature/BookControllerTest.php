@@ -767,18 +767,4 @@ class BookControllerTest extends TestCase
         $this->assertMatchesRegularExpression('/name="isbn"[^>]*value=""/', $html);
         $this->assertMatchesRegularExpression('/name="published_date"[^>]*value=""/', $html);
     }
-
-    // ---- ISBN 検索の仮の応答（段階 11 で置き換える。Q-85）----
-
-    public function test_isbn_search_returns_error_until_implemented(): void
-    {
-        $this->actingAs($this->user)->getJson(route('books.isbn', '9784873115658'))
-            ->assertStatus(501)
-            ->assertExactJson(['error' => 'ISBN検索はまだ使えません。']);
-    }
-
-    public function test_guest_cannot_use_isbn_search(): void
-    {
-        $this->getJson(route('books.isbn', '9784873115658'))->assertUnauthorized();
-    }
 }

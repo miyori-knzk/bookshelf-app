@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\IndexBookRequest;
+use App\Http\Requests\SearchBookByIsbnRequest;
 use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
 use App\Models\Book;
 use App\Models\Genre;
+use App\Services\GoogleBooksClient;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -151,13 +153,16 @@ class BookController extends Controller
     /**
      * ISBN から書籍情報を取得する（F-27）。
      *
-     * 本体は段階 11 で作る。それまでは `error` を付けた 501 を返す（Q-85）。登録・編集画面は、
-     * `error` が無いと成功として扱い、入力欄を空にするため。
+     * Google Books API から取得した内容を JSON で返す。登録・編集画面の JavaScript が呼び、フォームに入れる。
+     * 失敗（入力エラー・該当なし・通信の失敗・未ログイン）は、`Handler` が `error` を付けた JSON にする
+     * （画面は、`error` が無い応答を成功として扱い、入力欄を空にするため）。
      *
-     * @return JsonResponse `error` を付けた 501 の応答
+     * @param  SearchBookByIsbnRequest  $request  ISBN の入力チェック（数字 13 桁）
+     * @param  GoogleBooksClient  $client  Google Books API の取得
+     * @return JsonResponse タイトル・著者・説明・画像URL・出版日（取れない項目は null）
      */
-    public function searchByIsbn(): JsonResponse
+    public function searchByIsbn(SearchBookByIsbnRequest $request, GoogleBooksClient $client): JsonResponse
     {
-        return response()->json(['error' => 'ISBN検索はまだ使えません。'], 501);
+        return response()->json($client->findByIsbn($request->validated('isbn')));
     }
 }

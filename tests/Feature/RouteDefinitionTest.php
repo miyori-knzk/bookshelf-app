@@ -89,7 +89,7 @@ class RouteDefinitionTest extends TestCase
     public static function stubRouteProvider(): array
     {
         $names = [
-            'books.isbn', 'reports.index',
+            'reports.index',
             'reading-plans.index', 'reading-plans.create', 'reading-plans.store', 'reading-plans.edit',
             'reading-plans.update', 'reading-plans.destroy', 'reading-plans.complete',
             'notifications.index', 'notifications.read',

@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function (): void {
     // 書籍
     Route::resource('books', BookController::class)->except(['index', 'show']);
-    Route::get('/books/isbn/{isbn}', [BookController::class, 'searchByIsbn'])->name('books.isbn'); // 本体は段階 11
+    Route::get('/books/isbn/{isbn}', [BookController::class, 'searchByIsbn'])->name('books.isbn');
 
     // ジャンル
     Route::resource('genres', GenreController::class);
