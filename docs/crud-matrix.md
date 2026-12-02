@@ -1,6 +1,6 @@
 # CRUD表
 
-機能（`docs/features.md` の F-xx）ごとに、どのテーブルをどう操作するかをまとめたもの。範囲は基本機能と、段階 10 の F-26。
+機能（`docs/features.md` の F-xx）ごとに、どのテーブルをどう操作するかをまとめたもの。範囲は基本機能と、段階 10・11 の F-26・F-27。
 テーブルは `docs/table-definitions.md`、つながりは `docs/er-diagram.md` を参照。
 
 ## 表の見かた
@@ -50,6 +50,7 @@
 | F-24 | API 書籍更新           | R     | R・U  | R      | R・C・D    | R       | －         | －            | Q-28・Q-41（作成者を変更できる）、Q-57（レスポンス）、Q-05 |
 | F-25 | API 書籍削除           | －     | R・D  | －      | D（cascade） | D（cascade） | D（cascade） | D（cascade） | Q-12（公開API も同じ）、Q-05 |
 | F-26 | 書籍の検索・絞り込み・並び替え | －     | R     | R      | R          | R       | －         | －            | `books/index` の検索フォーム（ジャンルの選択肢、`exists:genres,id`、評価順の平均評価と件数） |
+| F-27 | ISBN 検索             | －     | －     | －      | －          | －       | －         | －            | どのテーブルも操作しない。外部の Google Books API を呼ぶだけ（`docs/error-handling.md`「ISBN 検索の扱い」） |
 
 ## 行ごとの補足
 
@@ -70,6 +71,7 @@
 | 対象 | 内容 |
 | ---- | ---- |
 | F-20 ログアウト（行） | どのテーブルも操作しない。セッションは `file` に保存し、ログイン状態の保持（`remember_token`）も使わない（Q-32）ため。ログアウトで `remember_token` が書き換わるのは、値が入っているときだけ |
+| F-27 ISBN 検索（行） | どのテーブルも操作しない。取得した内容は、画面のフォームに入れるだけで、登録・更新は F-03・F-04 が行う |
 | `users` の U（列） | `users` を更新する機能が無い（プロフィール編集を作らない、Q-31） |
 | Laravel 標準のテーブル（列） | `password_reset_tokens`・`failed_jobs`・`personal_access_tokens` は、どの機能も操作しないため列を設けていない（`docs/table-definitions.md`「Laravel 標準のテーブル」） |
 
