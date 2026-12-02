@@ -34,7 +34,7 @@ class Handler extends ExceptionHandler
      * @var array<int, class-string<Throwable>>
      */
     protected $dontReport = [
-        BookNotFoundException::class,
+        GoogleBooksNotFoundException::class,
         GoogleBooksUnavailableException::class,
         GoogleBooksRejectedException::class,
     ];
@@ -65,7 +65,7 @@ class Handler extends ExceptionHandler
             return response()->json(['error' => $error], 404);
         });
 
-        $this->renderable(fn (BookNotFoundException $e): JsonResponse => response()->json(
+        $this->renderable(fn (GoogleBooksNotFoundException $e): JsonResponse => response()->json(
             ['error' => '該当する書籍が見つかりません。'], 404
         ));
 

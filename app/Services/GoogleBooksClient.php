@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Exceptions\BookNotFoundException;
+use App\Exceptions\GoogleBooksNotFoundException;
 use App\Exceptions\GoogleBooksRejectedException;
 use App\Exceptions\GoogleBooksUnavailableException;
 use Illuminate\Http\Client\ConnectionException;
@@ -37,7 +37,7 @@ class GoogleBooksClient
      * @param  string  $isbn  ハイフン無しの 13 桁の ISBN
      * @return array{title: string, author: ?string, description: ?string, image_url: ?string, published_date: ?string} 登録・編集画面に入れる書籍情報
      *
-     * @throws BookNotFoundException 該当する書籍が無い、タイトルが取れない、または応答の ISBN-13 が検索した番号と違うとき
+     * @throws GoogleBooksNotFoundException 該当する書籍が無い、タイトルが取れない、または応答の ISBN-13 が検索した番号と違うとき
      * @throws GoogleBooksUnavailableException 一時的に取得できなかったとき（429・5xx・通信の失敗・時間切れ・壊れた応答）
      * @throws GoogleBooksRejectedException 要求を拒否されたとき（400・403）
      */
@@ -47,7 +47,7 @@ class GoogleBooksClient
         $title = $this->blankToNull($volumeInfo['title'] ?? null);
 
         if ($title === null || ! $this->hasIsbn13($volumeInfo, $isbn)) {
-            throw new BookNotFoundException;
+            throw new GoogleBooksNotFoundException;
         }
 
         return [

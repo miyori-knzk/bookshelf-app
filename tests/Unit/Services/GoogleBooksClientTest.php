@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services;
 
-use App\Exceptions\BookNotFoundException;
+use App\Exceptions\GoogleBooksNotFoundException;
 use App\Exceptions\GoogleBooksRejectedException;
 use App\Exceptions\GoogleBooksUnavailableException;
 use App\Services\GoogleBooksClient;
@@ -190,7 +190,7 @@ class GoogleBooksClientTest extends TestCase
     {
         Http::fake(['www.googleapis.com/*' => Http::response($body)]);
 
-        $this->expectException(BookNotFoundException::class);
+        $this->expectException(GoogleBooksNotFoundException::class);
 
         app(GoogleBooksClient::class)->findByIsbn(self::ISBN);
     }

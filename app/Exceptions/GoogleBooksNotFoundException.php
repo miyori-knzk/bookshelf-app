@@ -9,4 +9,4 @@ use RuntimeException;
  *
  * 利用者に返す文言とステータスは、`Handler` が決める（404、Q-101）。
  */
-class BookNotFoundException extends RuntimeException {}
+class GoogleBooksNotFoundException extends RuntimeException {}
