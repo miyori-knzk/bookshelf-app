@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\IndexBookRequest;
 use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
 use App\Models\Book;
@@ -20,21 +21,26 @@ use Illuminate\Support\Arr;
 class BookController extends Controller
 {
     /**
-     * 書籍一覧を表示する（F-01）。
+     * 書籍一覧を表示する（F-01）。キーワード・ジャンルでの絞り込みと、並び替えができる（F-26）。
      *
-     * 登録日時の新しい順に 10 件ずつ出す。同じ日時のものは ID の大きい順（Q-13・Q-50）。
+     * 10 件ずつ出す。並び順の指定が無ければ、登録日時の新しい順（Q-13・Q-50）。
+     * ページ送りの URL には、指定した検索条件を引き継ぐ。
      *
+     * @param  IndexBookRequest  $request  検索条件（不正な条件は取り除き済み、Q-95）
      * @return View 書籍一覧画面
      */
-    public function index(): View
+    public function index(IndexBookRequest $request): View
     {
-        $books = Book::with('genres')
-            ->withAvg('reviews', 'rating')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(10);
+        $conditions = collect($request->validated())->filter(fn (mixed $value): bool => filled($value));
+        $genreId = $conditions->get('genre');
 
-        return view('books.index', ['books' => $books]);
+        $books = Book::search(
+            $conditions->get('keyword'),
+            $genreId === null ? null : (int) $genreId,
+            $conditions->get('sort', 'newest'),
+        )->appends($conditions->all());
+
+        return view('books.index', ['books' => $books, 'genres' => Genre::orderBy('name')->get()]);
     }
 
     /**
