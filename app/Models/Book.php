@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,6 +19,11 @@ use Illuminate\Support\Facades\DB;
 class Book extends Model
 {
     use HasFactory;
+
+    /**
+     * 書籍一覧（Web）で選べる並び順（F-26）。提供ビューの選択肢の値。
+     */
+    public const SORTS = ['newest', 'oldest', 'rating', 'title'];
 
     /**
      * 一括代入できる属性。
@@ -75,7 +82,7 @@ class Book extends Model
     }
 
     /**
-     * キーワードとジャンルで絞り込む（公開API の書籍一覧。F-21）。
+     * キーワードとジャンルで絞り込む（公開API の書籍一覧 F-21、Web の書籍一覧の検索 F-26）。
      *
      * キーワードは、タイトルか著者に含まれる書籍に絞る（部分一致）。`%`・`_`・`\` は、ワイルドカードや
      * エスケープではなく普通の文字として検索する（Q-55）。ジャンルと両方指定したときは、両方に当てはまる書籍に絞る。
@@ -98,6 +105,36 @@ class Book extends Model
                 'genres',
                 fn (Builder $q): Builder => $q->where('genres.id', $genreId)
             ));
+    }
+
+    /**
+     * 書籍一覧（Web）の書籍を、絞り込んで並べ、ページ分けして返す（F-01・F-26）。
+     *
+     * 並び順は、`newest`（登録日時の新しい順、同じ日時は ID の大きい順。Q-50）、`oldest`（新しい順の逆）、
+     * `title`（タイトル順、同じタイトルは ID の大きい順）、`rating`（評価順）。同点の順番は Q-94。
+     * 平均評価（`reviews_avg_rating`）は集計して付け、ジャンルはまとめて読み込む。
+     *
+     * @param  ?string  $keyword  タイトルか著者に含まれる文字列。`null` なら絞り込まない
+     * @param  ?int  $genreId  ジャンルの ID。`null` なら絞り込まない
+     * @param  string  $sort  並び順（`SORTS` のどれか。それ以外は新しい順）
+     * @param  int  $perPage  1 ページの件数
+     * @return LengthAwarePaginator ページ分けした書籍
+     */
+    public static function search(?string $keyword, ?int $genreId, string $sort, int $perPage = 10): LengthAwarePaginator
+    {
+        $query = self::query()->filter($keyword, $genreId)->withAvg('reviews', 'rating');
+
+        if ($sort === 'rating') {
+            return self::paginateByRating($query, $perPage);
+        }
+
+        match ($sort) {
+            'oldest' => $query->orderBy('created_at')->orderBy('id'),
+            'title' => $query->orderBy('title')->orderByDesc('id'),
+            default => $query->orderByDesc('created_at')->orderByDesc('id'),
+        };
+
+        return $query->with('genres')->paginate($perPage);
     }
 
     /**
@@ -133,17 +170,12 @@ class Book extends Model
      */
     public static function ranking(int $limit = 10): Collection
     {
-        return self::withAvg('reviews', 'rating')
+        $books = self::withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->has('reviews')
-            ->get()
-            ->sortBy([
-                fn (self $a, self $b): int => round($b->reviews_avg_rating, 2) <=> round($a->reviews_avg_rating, 2),
-                fn (self $a, self $b): int => $b->reviews_count <=> $a->reviews_count,
-                fn (self $a, self $b): int => $b->id <=> $a->id,
-            ])
-            ->take($limit)
-            ->values();
+            ->get();
+
+        return self::sortByRating($books)->take($limit);
     }
 
     /**
@@ -179,5 +211,45 @@ class Book extends Model
             $this->update($attributes);
             $this->genres()->sync($genreIds);
         });
+    }
+
+    /**
+     * 条件に合う書籍を評価順に並べ、開いているページの分を返す。
+     *
+     * 生 SQL を使わず、丸めた平均評価で並べるため、条件に合う書籍を全部読んで Collection で並べる。
+     * ジャンルは、表示するページの分だけ読み込む。
+     *
+     * @param  Builder<Book>  $query  絞り込みと平均評価の集計を足したクエリ
+     * @param  int  $perPage  1 ページの件数
+     * @return LengthAwarePaginator ページ分けした書籍
+     */
+    private static function paginateByRating(Builder $query, int $perPage): LengthAwarePaginator
+    {
+        $books = self::sortByRating($query->withCount('reviews')->get());
+        $page = Paginator::resolveCurrentPage();
+        $pageBooks = $books->forPage($page, $perPage)->values()->load('genres');
+
+        return new LengthAwarePaginator($pageBooks, $books->count(), $perPage, $page, [
+            'path' => Paginator::resolveCurrentPath(),
+        ]);
+    }
+
+    /**
+     * 書籍を評価順に並べる（ランキング F-17 と、書籍一覧の評価順 F-26）。
+     *
+     * 平均評価の高い順、同じならレビュー件数の多い順、それも同じなら ID の大きい順（Q-24・Q-50・Q-94）。
+     * 平均評価が「同じ」かどうかは、小数第 2 位に丸めた値で判定する（Q-72）。
+     * レビューの無い書籍は、平均評価を 0 とみなすため、最後になる。
+     *
+     * @param  Collection<int, Book>  $books  平均評価とレビュー件数を集計して付けた書籍
+     * @return Collection<int, Book> 評価順の書籍
+     */
+    private static function sortByRating(Collection $books): Collection
+    {
+        return $books->sortBy([
+            fn (self $a, self $b): int => round((float) $b->reviews_avg_rating, 2) <=> round((float) $a->reviews_avg_rating, 2),
+            fn (self $a, self $b): int => $b->reviews_count <=> $a->reviews_count,
+            fn (self $a, self $b): int => $b->id <=> $a->id,
+        ])->values();
     }
 }

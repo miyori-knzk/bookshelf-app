@@ -22,7 +22,7 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 
 | メソッド | URI                  | ルート名        | コントローラー           | 認証 | 認可                   | 機能 |
 | -------- | -------------------- | --------------- | ------------------------ | ---- | ---------------------- | ---- |
-| GET      | `/`                  | `books.index`   | `BookController@index`   |      |                        | F-01 |
+| GET      | `/`                  | `books.index`   | `BookController@index`   |      |                        | F-01・F-26 |
 | GET      | `/books/create`      | `books.create`  | `BookController@create`  | 要   |                        | F-03 |
 | POST     | `/books`             | `books.store`   | `BookController@store`   | 要   |                        | F-03 |
 | GET      | `/books/{book}`      | `books.show`    | `BookController@show`    |      |                        | F-02 |
@@ -31,6 +31,7 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 | DELETE   | `/books/{book}`      | `books.destroy` | `BookController@destroy` | 要   | `BookPolicy::delete`   | F-05 |
 
 - 書籍一覧は `/` に置き、ルート名を `books.index` にする（Q-01）。`GET /books` は作らない（Q-01）。
+- 書籍一覧の検索は、クエリ `keyword`・`genre`・`sort`・`page` で指定する（F-26）。要件シートは `GET /books?…` と書くが、URL はどちらでもよいとの回答（Q-01）により `/?…` で受ける。
 - `/books/create` は `/books/{book}` より先に登録する。後に登録すると、`create` が書籍 ID とみなされて 404 になる。
 - `Route::resource()` は、`PUT` のほかに `PATCH` も `update` につなげる（書籍・ジャンル）。ビューのフォームは `PUT` を送る。
 - `GET /books` は無いが、`POST /books` があるため、`GET /books` を開くと 404 ではなく 405 になる。
