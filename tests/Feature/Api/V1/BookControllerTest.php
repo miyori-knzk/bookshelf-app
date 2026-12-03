@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1;
 
 use App\Models\Book;
 use App\Models\Genre;
+use App\Models\ReadingPlan;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -654,6 +655,21 @@ class BookControllerTest extends TestCase
     }
 
     // ---- 書籍削除（F-25）----
+
+    public function test_destroy_returns_409_for_a_book_with_reading_plans(): void
+    {
+        $book = $this->createBook();
+        $review = Review::factory()->create(['book_id' => $book->id]);
+        ReadingPlan::factory()->completed()->create(['book_id' => $book->id]);
+
+        $this->delete("/api/v1/books/{$book->id}")
+            ->assertStatus(409)
+            ->assertExactJson(['error' => '読書計画がある書籍は削除できません。']);
+
+        $this->assertDatabaseHas('books', ['id' => $book->id]);
+        $this->assertDatabaseHas('reviews', ['id' => $review->id]);
+        $this->assertDatabaseCount('reading_plans', 1);
+    }
 
     public function test_destroy_returns_204_without_body_and_deletes_related_rows(): void
     {

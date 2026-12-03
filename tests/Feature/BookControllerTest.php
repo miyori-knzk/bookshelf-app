@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Book;
 use App\Models\Genre;
+use App\Models\ReadingPlan;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -703,6 +704,34 @@ class BookControllerTest extends TestCase
         $this->assertDatabaseMissing('review_likes', ['review_id' => $review->id]);
         $this->assertDatabaseHas('books', ['id' => $keep->id]);
         $this->assertDatabaseHas('book_genre', ['book_id' => $keep->id]);
+    }
+
+    public function test_book_with_own_reading_plan_is_not_deleted(): void
+    {
+        $book = $this->createBook();
+        $review = Review::factory()->create(['book_id' => $book->id]);
+        ReadingPlan::factory()->create(['user_id' => $this->user->id, 'book_id' => $book->id]);
+
+        $this->actingAs($this->user)->delete(route('books.destroy', $book))
+            ->assertRedirect(route('books.index'))
+            ->assertSessionHas('error', '読書計画がある書籍は削除できません。')
+            ->assertSessionMissing('success');
+
+        $this->assertDatabaseHas('books', ['id' => $book->id]);
+        $this->assertDatabaseHas('reviews', ['id' => $review->id]);
+        $this->assertDatabaseCount('reading_plans', 1);
+    }
+
+    public function test_book_with_another_users_completed_plan_is_not_deleted_and_shows_error(): void
+    {
+        $book = $this->createBook();
+        ReadingPlan::factory()->completed()->create(['book_id' => $book->id]);
+
+        $this->actingAs($this->user)->followingRedirects()->delete(route('books.destroy', $book))
+            ->assertOk()
+            ->assertSee('読書計画がある書籍は削除できません。');
+
+        $this->assertDatabaseHas('books', ['id' => $book->id]);
     }
 
     public function test_non_owner_cannot_delete_book(): void
