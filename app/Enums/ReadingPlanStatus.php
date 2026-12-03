@@ -47,7 +47,7 @@ enum ReadingPlanStatus: string
     /**
      * 一覧で並べるときの順番（定義の順。Q-103）。
      *
-     * @return int 小さいほど上に並ぶ番号
+     * @return int 状態の順番（進行中 0・期限切れ 1・読了 2）。小さい状態の計画ほど、一覧の上に出る
      */
     public function sortOrder(): int
     {
