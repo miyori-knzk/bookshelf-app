@@ -4,6 +4,7 @@ namespace Tests\Unit\Models;
 
 use App\Models\Book;
 use App\Models\Genre;
+use App\Models\ReadingPlan;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,6 +56,18 @@ class RelationshipTest extends TestCase
 
         $this->assertTrue($user->favoriteBooks->first()->is($book));
         $this->assertTrue($user->likedReviews->first()->is($review));
+    }
+
+    public function test_reading_plan_relations(): void
+    {
+        $plan = ReadingPlan::factory()->create();
+        $user = User::find($plan->user_id);
+        $book = Book::find($plan->book_id);
+
+        $this->assertTrue($plan->user->is($user));
+        $this->assertTrue($plan->book->is($book));
+        $this->assertTrue($user->readingPlans->first()->is($plan));
+        $this->assertTrue($book->readingPlans->first()->is($plan));
     }
 
     public function test_pivot_tables_record_timestamps(): void

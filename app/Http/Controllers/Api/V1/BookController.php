@@ -103,12 +103,17 @@ class BookController extends Controller
      * 書籍を削除する（F-25）。
      *
      * 紐付くジャンル・お気に入り・レビュー・いいねは、外部キーの連鎖削除で一緒に消える（Q-12）。本文なしの 204。
+     * 読書計画がある書籍は削除せず、409 と `error` を返す（Q-82・Q-108）。
      *
      * @param  Book  $book  削除する書籍
-     * @return Response 本文なしの応答（ステータス 204）
+     * @return Response|JsonResponse 本文なしの応答（ステータス 204）。読書計画があるときは 409 の JSON
      */
-    public function destroy(Book $book): Response
+    public function destroy(Book $book): Response|JsonResponse
     {
+        if ($book->readingPlans()->exists()) {
+            return response()->json(['error' => Book::HAS_READING_PLANS_MESSAGE], 409);
+        }
+
         $book->delete();
 
         return response()->noContent();

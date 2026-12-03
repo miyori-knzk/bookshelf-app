@@ -136,7 +136,8 @@ class BookController extends Controller
      * 書籍を削除する（F-05）。
      *
      * 紐付くジャンル・お気に入り・レビュー・いいねは、外部キーの連鎖削除で一緒に消える（Q-12）。
-     * 削除したら、書籍一覧へ移動する（Q-15）。
+     * 削除したら、書籍一覧へ移動する（Q-15）。読書計画がある書籍は削除せず、書籍一覧へ移動してエラーを出す
+     * （Q-82・Q-108。書籍詳細には、エラーを出す場所が無い）。
      *
      * @param  Book  $book  削除する書籍
      * @return RedirectResponse 書籍一覧への移動
@@ -144,6 +145,10 @@ class BookController extends Controller
     public function destroy(Book $book): RedirectResponse
     {
         $this->authorize('delete', $book);
+
+        if ($book->readingPlans()->exists()) {
+            return redirect()->route('books.index')->with('error', Book::HAS_READING_PLANS_MESSAGE);
+        }
 
         $book->delete();
 

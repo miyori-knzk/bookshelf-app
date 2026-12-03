@@ -2,13 +2,14 @@
 
 namespace Tests\Feature\Models;
 
+use App\Enums\ReadingPlanStatus;
 use App\Models\Book;
 use App\Models\Genre;
+use App\Models\ReadingPlan;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -141,7 +142,7 @@ class ForeignKeyTest extends TestCase
     public function test_a_book_with_reading_plans_cannot_be_deleted(): void
     {
         $book = Book::factory()->create();
-        $this->insertReadingPlan(User::factory()->create(), $book, ['status' => 'completed']);
+        ReadingPlan::factory()->completed()->create(['book_id' => $book->id]);
 
         $this->expectException(QueryException::class);
 
@@ -150,9 +151,8 @@ class ForeignKeyTest extends TestCase
 
     public function test_a_user_with_reading_plans_cannot_be_deleted(): void
     {
-        $book = Book::factory()->create();
         $user = User::factory()->create();
-        $this->insertReadingPlan($user, $book);
+        ReadingPlan::factory()->create(['user_id' => $user->id]);
 
         $this->expectException(QueryException::class);
 
@@ -161,48 +161,56 @@ class ForeignKeyTest extends TestCase
 
     public function test_a_reading_plan_is_in_progress_by_default(): void
     {
-        $this->insertReadingPlan(User::factory()->create(), Book::factory()->create());
+        $plan = ReadingPlan::create([
+            'user_id' => User::factory()->create()->id,
+            'book_id' => Book::factory()->create()->id,
+            'target_date' => '2026-12-01',
+        ]);
 
-        $this->assertDatabaseHas('reading_plans', ['status' => 'in_progress', 'completed_at' => null]);
+        $saved = $plan->fresh();
+        $this->assertSame(ReadingPlanStatus::InProgress, $saved->status);
+        $this->assertNull($saved->completed_at);
     }
 
     public function test_a_reading_plan_accepts_completed_and_expired_status(): void
     {
         $user = User::factory()->create();
 
-        $this->insertReadingPlan($user, Book::factory()->create(), ['status' => 'completed']);
-        $this->insertReadingPlan($user, Book::factory()->create(), ['status' => 'expired']);
+        ReadingPlan::factory()->completed()->create(['user_id' => $user->id]);
+        ReadingPlan::factory()->expired()->create(['user_id' => $user->id]);
 
         $this->assertDatabaseCount('reading_plans', 2);
     }
 
     public function test_a_reading_plan_rejects_an_unknown_status(): void
     {
-        $user = User::factory()->create();
-        $book = Book::factory()->create();
+        // 普通に代入すると Enum の変換が DB より先に弾くため、変換を通さずに保存して、DB の制約を確かめる
+        $plan = (new ReadingPlan)->setRawAttributes([
+            'user_id' => User::factory()->create()->id,
+            'book_id' => Book::factory()->create()->id,
+            'target_date' => '2026-12-01',
+            'status' => 'unknown',
+        ]);
 
         $this->expectException(QueryException::class);
 
-        $this->insertReadingPlan($user, $book, ['status' => 'unknown']);
+        $plan->save();
     }
 
     public function test_the_same_user_cannot_plan_the_same_book_twice(): void
     {
-        $user = User::factory()->create();
-        $book = Book::factory()->create();
-        $this->insertReadingPlan($user, $book, ['status' => 'completed']);
+        $plan = ReadingPlan::factory()->completed()->create();
 
         $this->expectException(QueryException::class);
 
-        $this->insertReadingPlan($user, $book);
+        ReadingPlan::factory()->create(['user_id' => $plan->user_id, 'book_id' => $plan->book_id]);
     }
 
     public function test_different_users_can_plan_the_same_book(): void
     {
         $book = Book::factory()->create();
 
-        $this->insertReadingPlan(User::factory()->create(), $book);
-        $this->insertReadingPlan(User::factory()->create(), $book);
+        ReadingPlan::factory()->count(2)->create(['book_id' => $book->id]);
 
         $this->assertDatabaseCount('reading_plans', 2);
     }
@@ -218,21 +226,5 @@ class ForeignKeyTest extends TestCase
         ]);
 
         $this->assertSame(['title' => '件名'], $user->unreadNotifications()->firstOrFail()->data);
-    }
-
-    /**
-     * 読書計画の行を作る。段階 12 で、Eloquent に書き換える。
-     *
-     * @param  User  $user  計画を持つユーザー
-     * @param  Book  $book  対象の書籍
-     * @param  array<string, mixed>  $attributes  上書きする列
-     */
-    private function insertReadingPlan(User $user, Book $book, array $attributes = []): void
-    {
-        DB::table('reading_plans')->insert(array_merge([
-            'user_id' => $user->id,
-            'book_id' => $book->id,
-            'target_date' => '2026-12-01',
-        ], $attributes));
     }
 }

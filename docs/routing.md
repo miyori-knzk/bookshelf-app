@@ -1,6 +1,6 @@
 # ルーティング
 
-Web と公開API のルートをまとめたもの。範囲は基本機能と、段階 9-2 で仮に定義した★応用機能の Web ルート（本体を作ったものは、その段階で書き直す。段階 11 の ISBN 検索は作成済み）。
+Web と公開API のルートをまとめたもの。範囲は基本機能と、段階 9-2 で仮に定義した★応用機能の Web ルート（本体を作ったものは、その段階で書き直す。段階 11 の ISBN 検索と、段階 12 の読書計画は作成済み）。
 誰が使えるかは `docs/permission-matrix.md`、公開API の入出力は `docs/api-spec.md` を参照。
 
 クラス図は作らない。Laravel の MVC の標準の作り（ルート → コントローラー → FormRequest・Policy → モデル → ビュー・API Resource）に乗せる。
@@ -68,6 +68,22 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 
 - URI は要件シートのとおり（Q-25）。お気に入りは複数形の `/favorites`。
 
+### 読書計画
+
+| メソッド | URI                              | ルート名                 | コントローラー                   | 認証 | 認可                          | 機能 |
+| -------- | -------------------------------- | ------------------------ | -------------------------------- | ---- | ----------------------------- | ---- |
+| GET      | `/reading-plans`                 | `reading-plans.index`    | `ReadingPlanController@index`    | 要   |                               | F-28 |
+| GET      | `/reading-plans/create`          | `reading-plans.create`   | `ReadingPlanController@create`   | 要   |                               | F-29 |
+| POST     | `/reading-plans`                 | `reading-plans.store`    | `ReadingPlanController@store`    | 要   |                               | F-29 |
+| GET      | `/reading-plans/{plan}/edit`     | `reading-plans.edit`     | `ReadingPlanController@edit`     | 要   | `ReadingPlanPolicy::update`   | F-30 |
+| PUT      | `/reading-plans/{plan}`          | `reading-plans.update`   | `ReadingPlanController@update`   | 要   | `ReadingPlanPolicy::update`   | F-30 |
+| DELETE   | `/reading-plans/{plan}`          | `reading-plans.destroy`  | `ReadingPlanController@destroy`  | 要   | `ReadingPlanPolicy::delete`   | F-31 |
+| POST     | `/reading-plans/{plan}/complete` | `reading-plans.complete` | `ReadingPlanController@complete` | 要   | `ReadingPlanPolicy::complete` | F-32 |
+
+- `{plan}` は `ReadingPlan` モデルに自動で変換する。見つからないときは 404。
+- 一覧の絞り込みは、クエリ `status` で指定する（F-28）。
+- `/reading-plans/create` と同じ形の `GET /reading-plans/{plan}` は無い。
+
 ### ★応用機能（段階 9-2 の仮定義）
 
 本体は、機能ごとの段階（`docs/features.md`「実装の順序」）で作る。それまでは 501 を返す。
@@ -75,19 +91,12 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 | メソッド | URI                              | ルート名                 | コントローラー                   | 認証 | 機能 | 本体を作る段階 |
 | -------- | -------------------------------- | ------------------------ | -------------------------------- | ---- | ---- | -------------- |
 | GET      | `/reports`                       | `reports.index`          | `ReportController@index`         | 要   | F-36 | 14             |
-| GET      | `/reading-plans`                 | `reading-plans.index`    | `ReadingPlanController@index`    | 要   | F-28 | 12             |
-| GET      | `/reading-plans/create`          | `reading-plans.create`   | `ReadingPlanController@create`   | 要   | F-29 | 12             |
-| POST     | `/reading-plans`                 | `reading-plans.store`    | `ReadingPlanController@store`    | 要   | F-29 | 12             |
-| GET      | `/reading-plans/{plan}/edit`     | `reading-plans.edit`     | `ReadingPlanController@edit`     | 要   | F-30 | 12             |
-| PUT      | `/reading-plans/{plan}`          | `reading-plans.update`   | `ReadingPlanController@update`   | 要   | F-30 | 12             |
-| DELETE   | `/reading-plans/{plan}`          | `reading-plans.destroy`  | `ReadingPlanController@destroy`  | 要   | F-31 | 12             |
-| POST     | `/reading-plans/{plan}/complete` | `reading-plans.complete` | `ReadingPlanController@complete` | 要   | F-32 | 12             |
 | GET      | `/notifications`                 | `notifications.index`    | `NotificationController@index`   | 要   | F-34 | 13             |
 | POST     | `/notifications/{id}/read`       | `notifications.read`     | `NotificationController@read`    | 要   | F-35 | 13             |
 
 - URI は、画面の表示が要件の画面定義（★PG14〜★PG18）、画面の無い操作が要件シートのとおり。
 - ルート名は、ビューの `route()` の呼び出しに合わせる。
-- 所有者・本人だけに許す認可は、本体を作る段階で付ける。`{plan}`・`{id}` は、それまで受け取らない（モデルに変換しない）。
+- 本人だけに許す認可は、本体を作る段階で付ける。`{id}` は、それまで受け取らない。
 
 ### 認証（Fortify）
 
