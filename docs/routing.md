@@ -1,6 +1,6 @@
 # ルーティング
 
-Web と公開API のルートをまとめたもの。範囲は基本機能と、段階 9-2 で仮に定義した★応用機能の Web ルート。
+Web と公開API のルートをまとめたもの。範囲は基本機能と、段階 9-2 で仮に定義した★応用機能の Web ルート（本体を作ったものは、その段階で書き直す。段階 11 の ISBN 検索は作成済み）。
 誰が使えるかは `docs/permission-matrix.md`、公開API の入出力は `docs/api-spec.md` を参照。
 
 クラス図は作らない。Laravel の MVC の標準の作り（ルート → コントローラー → FormRequest・Policy → モデル → ビュー・API Resource）に乗せる。
@@ -29,12 +29,14 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 | GET      | `/books/{book}/edit` | `books.edit`    | `BookController@edit`    | 要   | `BookPolicy::update`   | F-04 |
 | PUT      | `/books/{book}`      | `books.update`  | `BookController@update`  | 要   | `BookPolicy::update`   | F-04 |
 | DELETE   | `/books/{book}`      | `books.destroy` | `BookController@destroy` | 要   | `BookPolicy::delete`   | F-05 |
+| GET      | `/books/isbn/{isbn}` | `books.isbn`    | `BookController@searchByIsbn` | 要 |                    | F-27 |
 
 - 書籍一覧は `/` に置き、ルート名を `books.index` にする（Q-01）。`GET /books` は作らない（Q-01）。
 - 書籍一覧の検索は、クエリ `keyword`・`genre`・`sort`・`page` で指定する（F-26）。要件シートは `GET /books?…` と書くが、URL はどちらでもよいとの回答（Q-01）により `/?…` で受ける。
 - `/books/create` は `/books/{book}` より先に登録する。後に登録すると、`create` が書籍 ID とみなされて 404 になる。
 - `Route::resource()` は、`PUT` のほかに `PATCH` も `update` につなげる（書籍・ジャンル）。ビューのフォームは `PUT` を送る。
 - `GET /books` は無いが、`POST /books` があるため、`GET /books` を開くと 404 ではなく 405 になる。
+- ISBN 検索（`books.isbn`）は、登録・編集画面の JavaScript が呼び、JSON を返す（F-27、段階 11）。`{isbn}` はモデルに変換せず文字列で受け取り、FormRequest（`SearchBookByIsbnRequest`）で数字 13 桁を確かめる。ルート名は、ビューが URL を直接書いている（`books/create`・`books/edit`）ため、こちらで付けた。失敗の応答は、すべて `error` を付けた JSON（`docs/error-handling.md`「ISBN 検索の扱い」）。
 
 ### ジャンル
 
@@ -72,7 +74,6 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 
 | メソッド | URI                              | ルート名                 | コントローラー                   | 認証 | 機能 | 本体を作る段階 |
 | -------- | -------------------------------- | ------------------------ | -------------------------------- | ---- | ---- | -------------- |
-| GET      | `/books/isbn/{isbn}`             | `books.isbn`             | `BookController@searchByIsbn`    | 要   | F-27 | 11             |
 | GET      | `/reports`                       | `reports.index`          | `ReportController@index`         | 要   | F-36 | 14             |
 | GET      | `/reading-plans`                 | `reading-plans.index`    | `ReadingPlanController@index`    | 要   | F-28 | 12             |
 | GET      | `/reading-plans/create`          | `reading-plans.create`   | `ReadingPlanController@create`   | 要   | F-29 | 12             |
@@ -84,10 +85,9 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 | GET      | `/notifications`                 | `notifications.index`    | `NotificationController@index`   | 要   | F-34 | 13             |
 | POST     | `/notifications/{id}/read`       | `notifications.read`     | `NotificationController@read`    | 要   | F-35 | 13             |
 
-- URI は、画面の表示が要件の画面定義（★PG14〜★PG18）、画面の無い操作と ISBN 検索が要件シートのとおり。
-- ルート名は、ビューの `route()` の呼び出しに合わせる。`books.isbn` だけは、ビューが URL を直接書いている（`books/create`・`books/edit`）ため、こちらで付けた。
-- 所有者・本人だけに許す認可は、本体を作る段階で付ける。`{plan}`・`{id}`・`{isbn}` は、それまで受け取らない（モデルに変換しない）。
-- ISBN 検索の仮の応答は、501 と `{"error": "ISBN検索はまだ使えません。"}`（Q-85）。
+- URI は、画面の表示が要件の画面定義（★PG14〜★PG18）、画面の無い操作が要件シートのとおり。
+- ルート名は、ビューの `route()` の呼び出しに合わせる。
+- 所有者・本人だけに許す認可は、本体を作る段階で付ける。`{plan}`・`{id}` は、それまで受け取らない（モデルに変換しない）。
 
 ### 認証（Fortify）
 

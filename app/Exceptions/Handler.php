@@ -2,11 +2,13 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -27,10 +29,22 @@ class Handler extends ExceptionHandler
     ];
 
     /**
+     * ログに残さない例外。ISBN 検索の失敗は、`GoogleBooksClient` が原因をログに残すため、二重にしない。
+     *
+     * @var array<int, class-string<Throwable>>
+     */
+    protected $dontReport = [
+        GoogleBooksNotFoundException::class,
+        GoogleBooksUnavailableException::class,
+        GoogleBooksRejectedException::class,
+    ];
+
+    /**
      * Register the exception handling callbacks for the application.
      *
      * 公開API（`/api/` の URL）のエラーは、メッセージを `error` に入れ、日本語にして JSON で返す（Q-53・Q-79。`docs/error-handling.md`）。
-     * Web のエラー画面は変えない。
+     * ISBN 検索（`/books/isbn/` の URL）の失敗も `error` に入れて返す（Q-101）。登録・編集画面は、`error` が無い応答を
+     * 成功として扱い、入力欄を空にするため。Web のエラー画面は、それ以外は変えない。
      */
     public function register(): void
     {
@@ -50,6 +64,18 @@ class Handler extends ExceptionHandler
 
             return response()->json(['error' => $error], 404);
         });
+
+        $this->renderable(fn (GoogleBooksNotFoundException $e): JsonResponse => response()->json(
+            ['error' => '該当する書籍が見つかりません。'], 404
+        ));
+
+        $this->renderable(fn (GoogleBooksUnavailableException $e): JsonResponse => response()->json(
+            ['error' => '書籍情報の取得に失敗しました。時間をおいて、もう一度お試しください。'], 502
+        ));
+
+        $this->renderable(fn (GoogleBooksRejectedException $e): JsonResponse => response()->json(
+            ['error' => 'ISBN検索を利用できません。管理者にお問い合わせください。'], 500
+        ));
 
         $this->renderable(fn (MethodNotAllowedHttpException $e, Request $request): ?JsonResponse => $this->apiError(
             $request, 'このメソッドには対応していません。', $e
@@ -73,7 +99,24 @@ class Handler extends ExceptionHandler
     }
 
     /**
-     * 公開API の予期しないエラー（500）は、詳細を返さず、日本語の `error` だけを返す。
+     * ISBN 検索で、未ログインのまま JSON を求められたときは、`error` を付けた 401 で返す（Q-101）。
+     * 画面の JavaScript が `error` で失敗を判断するため。JSON を求めない未ログインは、これまでどおりログイン画面へ移動する。
+     *
+     * @param  Request  $request  受け付けたリクエスト
+     * @param  AuthenticationException  $exception  認証の例外
+     * @return Response 401 の JSON、またはログイン画面への移動
+     */
+    protected function unauthenticated($request, AuthenticationException $exception): Response
+    {
+        if ($this->isIsbnSearchRequest($request) && $request->expectsJson()) {
+            return response()->json(['error' => 'ログインしてからお試しください。'], 401);
+        }
+
+        return parent::unauthenticated($request, $exception);
+    }
+
+    /**
+     * 公開API・ISBN 検索の予期しないエラー（500）は、詳細を返さず、日本語の `error` だけを返す。
      * 開発中（`APP_DEBUG=true`）は、Laravel 標準のまま詳細を返す。
      *
      * @param  Request  $request  受け付けたリクエスト
@@ -82,17 +125,17 @@ class Handler extends ExceptionHandler
      */
     protected function prepareJsonResponse($request, Throwable $e): JsonResponse
     {
-        if ($this->isApiRequest($request) && ! config('app.debug') && ! $e instanceof HttpExceptionInterface) {
+        if ($this->usesErrorKey($request) && ! config('app.debug') && ! $e instanceof HttpExceptionInterface) {
             return response()->json(['error' => 'サーバーでエラーが発生しました。'], 500);
         }
 
         $response = parent::prepareJsonResponse($request, $e);
 
-        return $this->isApiRequest($request) ? $this->renameMessageToError($response) : $response;
+        return $this->usesErrorKey($request) ? $this->renameMessageToError($response) : $response;
     }
 
     /**
-     * 公開API の入力エラー（422）は、Laravel 標準の `message` を `error` に変えて返す（`errors` はそのまま）。
+     * 公開API・ISBN 検索の入力エラー（422）は、Laravel 標準の `message` を `error` に変えて返す（`errors` はそのまま）。
      *
      * @param  Request  $request  受け付けたリクエスト
      * @param  ValidationException  $exception  入力チェックの例外
@@ -102,7 +145,7 @@ class Handler extends ExceptionHandler
     {
         $response = parent::invalidJson($request, $exception);
 
-        return $this->isApiRequest($request) ? $this->renameMessageToError($response) : $response;
+        return $this->usesErrorKey($request) ? $this->renameMessageToError($response) : $response;
     }
 
     /**
@@ -114,6 +157,28 @@ class Handler extends ExceptionHandler
     private function isApiRequest(Request $request): bool
     {
         return $request->is('api/*');
+    }
+
+    /**
+     * ISBN 検索の URL（`/books/isbn/` から始まる）へのリクエストか。
+     *
+     * @param  Request  $request  受け付けたリクエスト
+     * @return bool ISBN 検索へのリクエストなら true
+     */
+    private function isIsbnSearchRequest(Request $request): bool
+    {
+        return $request->is('books/isbn/*');
+    }
+
+    /**
+     * 失敗のメッセージを `error` に入れて返す URL（公開API と ISBN 検索）へのリクエストか。
+     *
+     * @param  Request  $request  受け付けたリクエスト
+     * @return bool `error` で返す URL なら true
+     */
+    private function usesErrorKey(Request $request): bool
+    {
+        return $this->isApiRequest($request) || $this->isIsbnSearchRequest($request);
     }
 
     /**

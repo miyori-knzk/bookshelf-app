@@ -105,9 +105,21 @@
 | TP-5-14 | `book_genre` の書き込みで失敗すると、`books` の行も残らない（Q-05） | 異常系 | `docs/error-handling.md` |
 | TP-5-15 | 未ログインでは開けず、送信しても保存されない | 異常系 | `docs/permission-matrix.md` |
 | TP-5-16 | ジャンルのチェックボックスが、名前順に並ぶ（Q-68） | 正常系 | `docs/screen-items.md`、`docs/questions.md` |
-| TP-5-17 | ISBN 検索は、段階 11 まで 501 と `error` を返し、未ログインでは使えない（Q-85） | 異常系 | `docs/routing.md`、`docs/questions.md` |
+| TP-5-17 | ISBN 検索は、未ログインでは使えない。JSON を求めなければログイン画面へ移動し、求めれば 401 と `error` が返り、Google には通信しない。ISBN 検索以外のルートの 401 は、これまでどおり `message`（Q-101） | 異常系 | `docs/error-handling.md`、`docs/questions.md` |
 | TP-5-18 | ISBN と出版日が空でも登録でき、`null` で保存される（Q-80） | 境界値 | `docs/validation-rules.md` |
 | TP-5-19 | ISBN の無い書籍は、2 冊以上登録できる（Q-80） | 境界値 | `docs/validation-rules.md` |
+| TP-5-20 | 数字 13 桁の ISBN で検索すると、タイトル・著者・説明・画像URL・出版日が JSON で返る（Q-98・Q-99） | 正常系 | `docs/screen-items.md` |
+| TP-5-21 | 著者が複数なら「・」でつなぎ、説明の HTML タグを取り除き（`<br>`・段落の終わりは改行）、画像URL の `http://` を `https://` にする（Q-99） | 正常系 | `docs/questions.md` |
+| TP-5-22 | 出版日は、年月日をそのまま、年月・年だけは 1 日に補い、存在しない日付・読み取れない値・無い場合は `null` にする（Q-98） | 境界値 | `docs/questions.md` |
+| TP-5-23 | Google に無い項目（著者・説明・画像URL・出版日）は `null` で、`error` の無い成功として返る（Q-99） | 境界値 | `docs/screen-items.md` |
+| TP-5-24 | 数字 13 桁でない ISBN（12 桁・14 桁・数字以外の 13 文字・ハイフン入り・空白入り）は、422 と `error` が返り、Google には通信しない（Q-101） | 異常系 | `docs/validation-rules.md` |
+| TP-5-25 | Google に該当が無い（`items` が無い）・タイトルが無いときは、404 と `error` が返る（Q-99・Q-101） | 異常系 | `docs/error-handling.md` |
+| TP-5-26 | Google が 429・5xx・接続の失敗・時間切れ・JSON でない応答のときは、502 と `error` が返る（Q-101） | 異常系 | `docs/error-handling.md` |
+| TP-5-27 | Google が 400・403（キーの不正・無効）のときは、500 と、管理者向けの `error` が返り、Google の本文は返らない（Q-101） | 異常系 | `docs/error-handling.md` |
+| TP-5-28 | 予期しない例外は、`message` ではなく `error` で返る（Q-101） | 異常系 | `docs/error-handling.md` |
+| TP-5-29 | Google には ISBN（`q=isbn:…`）と 1 件の指定で通信し、キーがあれば付け、無ければ付けない（Q-100） | 正常系 | `docs/questions.md` |
+| TP-5-30 | Google のステータスと本文がログに残り、キーはログに入らない（Q-101） | 異常系 | `docs/error-handling.md` |
+| TP-5-31 | Google が返した本の ISBN-13 が、検索した番号と違うときは、404 と `error` が返る。ISBN-10 だけの本・識別子の無い本・識別子が空の本も同じ。識別子が複数あっても、1 つが一致すれば取得できる（Q-99） | 異常系 | `docs/questions.md` |
 
 ## 6. 書籍編集画面
 
