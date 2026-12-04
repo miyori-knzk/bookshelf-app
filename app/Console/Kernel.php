@@ -2,17 +2,23 @@
 
 namespace App\Console;
 
+use App\Console\Commands\RunReadingPlanDailyBatch;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
 class Kernel extends ConsoleKernel
 {
     /**
-     * Define the application's command schedule.
+     * 定刻に実行するコマンドを登録する。
+     *
+     * 読書計画の日次バッチは、毎日 0:00（アプリのタイムゾーン）に実行する（Q-111）。
+     * 定刻の実行が重ならないようにし、途中で止まって残った排他は 60 分で外す。
+     *
+     * @param  Schedule  $schedule  スケジュール
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        $schedule->command(RunReadingPlanDailyBatch::class)->dailyAt('00:00')->withoutOverlapping(60);
     }
 
     /**

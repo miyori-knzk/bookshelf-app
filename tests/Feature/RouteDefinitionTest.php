@@ -88,7 +88,7 @@ class RouteDefinitionTest extends TestCase
      */
     public static function stubRouteProvider(): array
     {
-        $names = ['reports.index', 'notifications.index', 'notifications.read'];
+        $names = ['reports.index'];
 
         return collect(static::routeProvider())
             ->filter(fn (array $route): bool => in_array($route[2], $names, true))

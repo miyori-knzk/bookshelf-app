@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use App\Enums\ReadingPlanStatus;
+use App\Enums\ReminderTiming;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * 読書計画。
@@ -63,6 +66,47 @@ class ReadingPlan extends Model
     }
 
     /**
+     * 状態で絞り込む（読書計画一覧の絞り込み、F-28）。
+     *
+     * @param  Builder<ReadingPlan>  $query  条件を足すクエリ
+     * @param  ?ReadingPlanStatus  $status  絞り込む状態。`null` なら絞り込まない
+     * @return Builder<ReadingPlan> 条件を足したクエリ
+     */
+    public function scopeWithStatus(Builder $query, ?ReadingPlanStatus $status): Builder
+    {
+        return $query->when($status !== null, fn (Builder $q): Builder => $q->where('status', $status));
+    }
+
+    /**
+     * 期日を過ぎた進行中の計画に絞り込む（日次バッチの期限切れの対象、F-33、Q-112）。期日が今日の計画は含めない。
+     *
+     * @param  Builder<ReadingPlan>  $query  条件を足すクエリ
+     * @param  Carbon  $today  基準にする日
+     * @return Builder<ReadingPlan> 条件を足したクエリ
+     */
+    public function scopeOverdue(Builder $query, Carbon $today): Builder
+    {
+        return $query
+            ->where('status', ReadingPlanStatus::InProgress)
+            ->where('target_date', '<', $today->toDateString());
+    }
+
+    /**
+     * リマインダー通知の対象の計画に絞り込む（F-33、Q-112）。状態と期日は、通知の種類で決まる。
+     *
+     * @param  Builder<ReadingPlan>  $query  条件を足すクエリ
+     * @param  ReminderTiming  $timing  通知の種類
+     * @param  Carbon  $today  基準にする日
+     * @return Builder<ReadingPlan> 条件を足したクエリ
+     */
+    public function scopeForReminder(Builder $query, ReminderTiming $timing, Carbon $today): Builder
+    {
+        return $query
+            ->whereIn('status', $timing->statuses())
+            ->where('target_date', $timing->targetDate($today)->toDateString());
+    }
+
+    /**
      * 利用者の読書計画を、一覧の順に返す（F-28）。
      *
      * 状態（進行中・期限切れ・読了）の順、同じ状態は期日の早い順、期日も同じなら ID の小さい順（Q-103）。
@@ -76,7 +120,7 @@ class ReadingPlan extends Model
     {
         return $user->readingPlans()
             ->with('book')
-            ->when($status !== null, fn ($query) => $query->where('status', $status))
+            ->withStatus($status)
             ->get()
             ->sortBy([
                 fn (self $a, self $b): int => $a->status->sortOrder() <=> $b->status->sortOrder(),
@@ -84,6 +128,35 @@ class ReadingPlan extends Model
                 fn (self $a, self $b): int => $a->id <=> $b->id,
             ])
             ->values();
+    }
+
+    /**
+     * 期日を過ぎた進行中の計画を、すべて期限切れにする（F-33、Q-112）。期日が今日の計画は変えない。
+     *
+     * @param  Carbon  $today  バッチを実行した日
+     * @return int 期限切れにした件数
+     */
+    public static function expireOverdue(Carbon $today): int
+    {
+        return static::query()
+            ->overdue($today)
+            ->update(['status' => ReadingPlanStatus::Expired]);
+    }
+
+    /**
+     * リマインダー通知の対象の計画を返す（F-33、Q-112）。計画者と書籍はまとめて読み込む。
+     *
+     * @param  ReminderTiming  $timing  通知の種類
+     * @param  Carbon  $today  バッチを実行した日
+     * @return Collection<int, self> 対象の読書計画（ID の小さい順）
+     */
+    public static function dueForReminder(ReminderTiming $timing, Carbon $today): Collection
+    {
+        return static::query()
+            ->with(['user', 'book'])
+            ->forReminder($timing, $today)
+            ->orderBy('id')
+            ->get();
     }
 
     /**
