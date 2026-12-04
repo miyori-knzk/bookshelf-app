@@ -2,7 +2,7 @@
 
 `resources/views/` 配下のビュー（以下「ビュー」）をもとに、画面を一覧にしたもの。
 画面 ID は SC-01 からの連番で、要件の画面 ID（PG01〜PG13）と同じ順に並べている。
-範囲は基本機能の画面と、段階 9-2 で反映した Advanced 版ビューで変わった内容、段階 12 の読書計画の画面（`docs/features.md` 参照）。未確定の点は `docs/questions.md` の確認事項（Q-xx）を参照。
+範囲は基本機能の画面と、段階 9-2 で反映した Advanced 版ビューで変わった内容、段階 12 の読書計画の画面、段階 13 の通知一覧（`docs/features.md` 参照）。未確定の点は `docs/questions.md` の確認事項（Q-xx）を参照。
 
 関連する設計書：
 
@@ -30,9 +30,10 @@
 | SC-15  | 読書計画一覧   | ★PG15  | `/reading-plans`         | `reading-plans.index`  | `reading-plans/index.blade.php`  | app | 必要             | 状態の絞り込み、自分の読書計画の表（書籍・期日・完了日・状態）、読了する・編集・削除、「新規計画作成」ボタン | F-28・F-31・F-32 |
 | SC-16  | 読書計画作成   | ★PG16  | `/reading-plans/create`  | `reading-plans.create` | `reading-plans/create.blade.php` | app | 必要             | 書籍の選択欄、期日の入力欄                                                                              | F-29        |
 | SC-17  | 読書計画編集   | ★PG17  | `/reading-plans/{plan}/edit` | `reading-plans.edit` | `reading-plans/edit.blade.php` | app | 必要＋所有者のみ（読了した計画は不可） | 対象の書籍名と現在の状態、期日の入力欄（登録内容を初期表示）                           | F-30        |
+| SC-18  | 通知一覧       | ★PG18  | `/notifications`         | `notifications.index`  | `notifications/index.blade.php`  | app | 必要             | 自分の通知（未読の印・件名・本文・日時）、既読にする                                                    | F-34・F-35  |
 
 - レイアウト：app は `components/app-layout.blade.php`（上部にナビゲーション `layouts/navigation.blade.php` が付く）、guest は `components/guest-layout.blade.php`（ロゴだけ）。
-- ★応用機能の画面の ID は、要件の画面 ID（★PG14〜★PG18）の順にする。SC-14（マイ読書レポート）と SC-18（通知一覧）は、画面を作る段階で足す。
+- ★応用機能の画面の ID は、要件の画面 ID（★PG14〜★PG18）の順にする。SC-14（マイ読書レポート）は、画面を作る段階で足す。
 - 「認証 必要」の画面を未ログインで開いたときは、ログイン画面へ移動する想定（Q-10）。
 - 「作成者のみ」「投稿者のみ」の画面をほかのユーザーが開いたときの扱いは Q-47。
 
@@ -58,6 +59,7 @@
 | SC-15  | 読書計画                         |
 | SC-16  | 新規読書計画作成                 |
 | SC-17  | 読書計画編集                     |
+| SC-18  | 通知一覧                         |
 
 ## 画面を持たない操作
 
@@ -84,6 +86,7 @@
 | 読書計画の更新   | `reading-plans.update`   | SC-17 | なし | F-30 |
 | 読書計画の削除   | `reading-plans.destroy`  | SC-15 | あり | F-31 |
 | 読書計画の読了   | `reading-plans.complete` | SC-15 | なし | F-32 |
+| 通知の既読化     | `notifications.read`     | SC-18 | なし | F-35 |
 
 確認ダイアログはブラウザ標準の `confirm('本当に削除しますか？')`。キャンセルすると送信しない。
 
@@ -95,4 +98,4 @@
 | `components/*.blade.php`             | 画面の部品（レイアウト・ボタン・入力欄など）                         |
 | `layouts/navigation.blade.php`       | 画面の部品（app レイアウトのナビゲーション）                         |
 | 403・404 などのエラー画面            | ビューが無い（Q-47）                                                 |
-| ★応用機能の画面のうち、★PG14・★PG18 | ビューとルートは段階 9-2 で置いた。画面は段階 13・14 で作り、そのときに足す（`docs/features.md`「実装の順序」） |
+| ★応用機能の画面のうち、★PG14        | ビューとルートは段階 9-2 で置いた。画面は段階 14 で作り、そのときに足す（`docs/features.md`「実装の順序」） |

@@ -152,7 +152,7 @@
 
 ## Laravel 標準のテーブル
 
-要件 DR08・★DR10。Laravel 標準のマイグレーションをそのまま使う。どれも基本機能では読み書きしない（`docs/crud-matrix.md` に列を設けていない）。ただし `notifications` は、段階 9-2 で反映したナビゲーションが、ログイン中のすべての画面で未読件数を読む。
+要件 DR08・★DR10。Laravel 標準のマイグレーションをそのまま使う。どれも基本機能では読み書きしない。`notifications` のほかは、`docs/crud-matrix.md` に列を設けていない。
 
 | テーブル                 | 列                                                                                         | 基本機能での扱い                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
@@ -161,4 +161,5 @@
 | `personal_access_tokens` | `id`（PK）・`tokenable_type`・`tokenable_id`・`name`・`token`（UK）・`abilities`・`last_used_at`・`expires_at`・`created_at`・`updated_at` | 基本機能の公開API は認証なしのため使わない（Q-35）。★応用機能の Sanctum で使う |
 | `notifications`          | `id`（PK、UUID）・`type`・`notifiable_type`・`notifiable_id`・`data`・`read_at`・`created_at`・`updated_at` | ★応用機能の通知（★DR10）で使う（段階 13）。段階 9-2 から、ナビゲーションが未読件数を読む。受信者は `notifiable_type`・`notifiable_id` で持ち、外部キーは無い |
 
+- `notifications` に入るのは、読書計画のリマインダー通知だけ（`type` は `App\Notifications\ReadingPlanReminder`、受信者は計画者）。`data` は JSON で、`reading_plan_id`（読書計画の ID）・`timing`（`three_days_before`・`on_due_date`・`three_days_after`）・`target_date`（通知を出した時点の期日、`YYYY-MM-DD`）・`title`（件名）・`body`（本文）を持つ（Q-114）。同じ計画・種類・期日の通知がすでにあるかは、この中身で確かめる（Q-113）。読書計画への外部キーは無く、計画を削除しても通知は残る（Q-117）。
 - セッション・キャッシュは `file` に保存するため、`sessions`・`cache` テーブルは作らない。
