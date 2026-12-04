@@ -21,7 +21,7 @@ stateDiagram-v2
 
     [*] --> InProgress : 作成（F-29）
     InProgress --> InProgress : 期日の変更（F-30）
-    InProgress --> Expired : 日次バッチ。期日を過ぎた（F-33、段階 13）
+    InProgress --> Expired : 日次バッチ。期日を過ぎた（F-33、Q-112）
     Expired --> InProgress : 期日を今日以降に変更（F-30、Q-106）
     InProgress --> Completed : 読了する（F-32）
     Expired --> Completed : 読了する（F-32、Q-106）
@@ -38,7 +38,7 @@ stateDiagram-v2
 | 期限切れ | ○                | ○        | ○    |
 | 読了     | ×                | ×        | ○    |
 
-- どの操作も、計画した本人だけができる。
+- 表の操作は、どれも計画した本人だけができる。
 - × の操作は、画面にボタンを出さない（`reading-plans/index`）。URL を直接入力するなどして送っても、`ReadingPlanPolicy` が 403 にする（Q-105）。
 - 完了日（`completed_at`）は、読了にした日時を入れる。読了から戻る操作は無い。
-- 進行中から期限切れへの変更は、段階 13 の日次バッチで作る（Q-83）。それまでは、期日を過ぎた計画も進行中のまま。
+- 進行中から期限切れへの変更は、日次バッチ（毎日 0:00、`reading-plans:daily`）が行う（Q-83・Q-111・Q-112）。期日が今日の計画は変えない。次の実行までは、期日を過ぎた計画も進行中のまま。

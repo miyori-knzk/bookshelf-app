@@ -161,6 +161,8 @@
 - 段階 12：段階 9-1 のテストで `reading_plans` に使った `DB::table()` は、`ReadingPlan` モデルに書き換えた。知らない状態を DB が拒むことを確かめる 1 件は、Enum の変換が DB より先に弾くため、`setRawAttributes()` で変換を通さずに保存する。
 - 段階 12：重複は、状態を問わず同じ利用者・同じ書籍で 1 件（Q-84 のまま、DB のユニーク制約も変えない）。後で緩める場合は、ユニーク制約を外すマイグレーションと、入力チェック・テスト・設計書の修正が要る。
 - 段階 12：読書計画がある書籍の削除は、画面と公開API の両方で、削除の前に確かめて止める（Q-82・Q-108）。期日・並び順・読了後の操作などの決めは Q-102〜Q-110。状態は `App\Enums\ReadingPlanStatus` で、色のクラス名もここに書くため、`tailwind.config.js` の `content` に `app/Enums` を足した。
+- 段階 13：日次バッチは、コマンド `reading-plans:daily`（`RunReadingPlanDailyBatch`）が `ReadingPlanDailyBatch`（`app/Services/`）を呼ぶ。期限切れへの変更と通知は、1 つの `DB::transaction()` にまとめる（Q-119）。通知は `ReadingPlanReminder`（データベースだけ）で、種類と文面は `App\Enums\ReminderTiming`。時刻・対象・重複・一覧と既読化の決めは Q-111〜Q-117。
+- 段階 13：スケジューラーは `./vendor/bin/sail artisan schedule:work` を手で動かし、`compose.yaml` は変えない（Q-118）。README の手順は段階 16 で足す。
 - 段階 15：`auth:sanctum` の 401 は、そのままでは `{"message": "Unauthenticated."}` になる（段階 9-4 で確認）。公開API のエラーは `error` に入れる方針（Q-79）に合わせて、401 も `error` で返す（AC-15-11）。文言は段階 15 で決める。
 - `DB::transaction()`（要件「★Database Transaction」）のための段階は作らず、書き込みが複数の SQL になる段階で使う。
 

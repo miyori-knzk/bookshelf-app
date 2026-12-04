@@ -1,6 +1,6 @@
 # シーケンス図
 
-代表的な処理の流れを図にしたもの。範囲は基本機能のみ。
+代表的な処理の流れを図にしたもの。範囲は基本機能と、段階 13 の日次バッチ。
 クラスの作りは Laravel の MVC の標準のとおり（`docs/routing.md`）。ルートは `docs/routing.md`、エラーの扱いは `docs/error-handling.md` を参照。
 
 ## 選んだ処理と理由
@@ -14,6 +14,7 @@
 | 図3  | ジャンル削除                               | F-10        | 入力チェックではなく業務ルールで止め、`session('error')` を出す唯一の処理（Q-17）                 | なし               |
 | 図4  | お気に入り切り替え                         | F-15        | 画面に入力も確認ダイアログも無く、押した画面へ戻る切り替えの流れ（Q-45）                          | F-14               |
 | 図5  | API 書籍登録                               | F-23        | セッションもリダイレクトも無く、JSON で 201・422 を返す流れ。登録者を入力で受け取る（Q-26）       | F-24（F-21・F-22・F-25 はこの一部） |
+| 図6  | 読書計画の日次バッチ                       | F-33        | 画面もリクエストも無く、コマンドが定刻に動き、まとめて書き込んで通知を出す唯一の処理（Q-119）      | なし               |
 
 ### 描かなかった処理
 
@@ -182,3 +183,38 @@ sequenceDiagram
 
 - セッション・CSRF トークン・リダイレクトは使わない。エラーもすべて JSON で返す（`docs/error-handling.md`）。
 - 書籍更新（F-24）は、ルートモデル結合（404）が先に入り、`user_id` は任意で、送られたときだけ登録者を変更し（Q-41）、200 を返すところだけが違う。
+
+## 図6 読書計画の日次バッチ（F-33）
+
+```mermaid
+sequenceDiagram
+    participant S as スケジューラー（毎日 0:00）
+    participant C as RunReadingPlanDailyBatch
+    participant SV as ReadingPlanDailyBatch
+    participant DB as DB
+
+    S->>C: reading-plans:daily
+    C->>SV: run()
+    SV->>DB: トランザクション開始
+    SV->>DB: 期日が今日より前の進行中の計画を、期限切れに更新
+    loop 通知の種類（3 日前・当日・3 日後）
+        SV->>DB: 対象の計画を、計画者・書籍と一緒に読む
+        loop 対象の計画
+            SV->>DB: 同じ計画・種類・期日の通知があるか
+            alt まだ無い
+                SV->>DB: notifications に追加
+            end
+        end
+    end
+    alt 途中で例外
+        SV->>DB: ロールバック
+        SV-->>C: 例外（コマンドの失敗。ログに残る）
+    else 全部成功
+        SV->>DB: コミット
+        SV-->>C: 期限切れにした件数と、出した通知の件数
+        C-->>S: 件数を表示して終了
+    end
+```
+
+- 対象の期日は、バッチを始めた日が基準（Q-112）。3 日後の通知は、同じ実行で期限切れになった計画も対象にする。
+- 手で実行するとき（`sail artisan reading-plans:daily`）も同じ流れ。失敗の扱いは `docs/error-handling.md`「日次バッチの扱い」。

@@ -1,6 +1,6 @@
 # ルーティング
 
-Web と公開API のルートをまとめたもの。範囲は基本機能と、段階 9-2 で仮に定義した★応用機能の Web ルート（本体を作ったものは、その段階で書き直す。段階 11 の ISBN 検索と、段階 12 の読書計画は作成済み）。
+Web と公開API のルートをまとめたもの。範囲は基本機能と、段階 9-2 で仮に定義した★応用機能の Web ルート（本体を作ったものは、その段階で書き直す。段階 11 の ISBN 検索、段階 12 の読書計画、段階 13 の通知は作成済み）。
 誰が使えるかは `docs/permission-matrix.md`、公開API の入出力は `docs/api-spec.md` を参照。
 
 クラス図は作らない。Laravel の MVC の標準の作り（ルート → コントローラー → FormRequest・Policy → モデル → ビュー・API Resource）に乗せる。
@@ -84,6 +84,18 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 - 一覧の絞り込みは、クエリ `status` で指定する（F-28）。
 - `/reading-plans/create` と同じ形の `GET /reading-plans/{plan}` は無い。
 
+### 通知
+
+| メソッド | URI                        | ルート名              | コントローラー                 | 認証 | 認可                       | 機能 |
+| -------- | -------------------------- | --------------------- | ------------------------------ | ---- | -------------------------- | ---- |
+| GET      | `/notifications`           | `notifications.index` | `NotificationController@index` | 要   |                            | F-34 |
+| POST     | `/notifications/{id}/read` | `notifications.read`  | `NotificationController@read`  | 要   | `NotificationPolicy::read` | F-35 |
+
+- URI は、画面の表示が要件の画面定義（★PG18）、既読化が要件シートのとおり。
+- `{id}` は通知の ID（UUID）。モデルに自動で変換せず文字列で受け取り、コントローラーで `DatabaseNotification` を探す。見つからないときは 404（Q-116）。
+- 通知のモデルは Laravel のもので Policy が自動では対応付かないため、`AuthServiceProvider` で `NotificationPolicy` を紐付ける。
+- 日次バッチ（F-33）はルートではなく、コマンド `reading-plans:daily` で実行する（`app/Console/Kernel.php`、Q-111）。
+
 ### ★応用機能（段階 9-2 の仮定義）
 
 本体は、機能ごとの段階（`docs/features.md`「実装の順序」）で作る。それまでは 501 を返す。
@@ -91,12 +103,10 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 | メソッド | URI                              | ルート名                 | コントローラー                   | 認証 | 機能 | 本体を作る段階 |
 | -------- | -------------------------------- | ------------------------ | -------------------------------- | ---- | ---- | -------------- |
 | GET      | `/reports`                       | `reports.index`          | `ReportController@index`         | 要   | F-36 | 14             |
-| GET      | `/notifications`                 | `notifications.index`    | `NotificationController@index`   | 要   | F-34 | 13             |
-| POST     | `/notifications/{id}/read`       | `notifications.read`     | `NotificationController@read`    | 要   | F-35 | 13             |
 
 - URI は、画面の表示が要件の画面定義（★PG14〜★PG18）、画面の無い操作が要件シートのとおり。
 - ルート名は、ビューの `route()` の呼び出しに合わせる。
-- 本人だけに許す認可は、本体を作る段階で付ける。`{id}` は、それまで受け取らない。
+- 認可は、本体を作る段階で付ける。
 
 ### 認証（Fortify）
 
