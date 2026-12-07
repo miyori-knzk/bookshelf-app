@@ -22,7 +22,7 @@
 | --------------------------------------------- | ---------------------------------------------------------------------- |
 | 一覧・詳細の表示（F-01・F-02・F-06・F-07・F-16・F-17） | 読んで表示するだけ。読むテーブルは `docs/crud-matrix.md`、集計は `docs/screen-items.md` |
 | 書籍登録（F-03）                              | 図2 から Policy と既存データの読み込みを除いたもの                     |
-| 書籍削除・レビュー削除（F-05・F-13）          | 図2 の Policy の後に 1 行削除するだけ。関連データは DB の cascade で消える（Q-12） |
+| 書籍削除・レビュー削除（F-05・F-13）          | 図2 の Policy の後に 1 行削除するだけ。関連データ（★応用機能の読書計画と、その通知も）は DB の cascade で消える（Q-12・Q-82・Q-117） |
 | ジャンル登録・編集、レビュー投稿・編集（F-08・F-09・F-11・F-12） | 図2 と同じ形（ジャンルは Policy 無し、レビュー投稿は Policy 無し）      |
 | 会員登録・ログアウト（F-18・F-20）            | Fortify の標準の流れのまま。ログアウトの後の移動先はログイン画面（Q-08）、会員登録の後の移動先は、ログインと同じく開こうとした画面（なければ書籍一覧）（Q-61） |
 
@@ -188,7 +188,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant S as スケジューラー（毎日 0:00）
+    participant S as スケジューラー（毎日 20:00）
     participant C as RunReadingPlanDailyBatch
     participant SV as ReadingPlanDailyBatch
     participant DB as DB

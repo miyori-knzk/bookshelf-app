@@ -3,11 +3,13 @@
 namespace Tests\Feature\Models;
 
 use App\Enums\ReadingPlanStatus;
+use App\Enums\ReminderTiming;
 use App\Models\Book;
 use App\Models\Genre;
 use App\Models\ReadingPlan;
 use App\Models\Review;
 use App\Models\User;
+use App\Notifications\ReadingPlanReminder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -132,21 +134,30 @@ class ForeignKeyTest extends TestCase
         $this->assertSame(2, Review::count());
     }
 
-    public function test_isbn_and_published_date_can_be_null(): void
+    public function test_published_date_can_be_null(): void
     {
-        Book::factory()->count(2)->create(['isbn' => null, 'published_date' => null]);
+        Book::factory()->count(2)->create(['published_date' => null]);
 
-        $this->assertSame(2, Book::whereNull('isbn')->whereNull('published_date')->count());
+        $this->assertSame(2, Book::whereNull('published_date')->count());
     }
 
-    public function test_a_book_with_reading_plans_cannot_be_deleted(): void
+    public function test_isbn_cannot_be_null(): void
     {
-        $book = Book::factory()->create();
-        ReadingPlan::factory()->completed()->create(['book_id' => $book->id]);
-
         $this->expectException(QueryException::class);
 
+        Book::factory()->create(['isbn' => null]);
+    }
+
+    public function test_deleting_a_book_deletes_its_reading_plans_and_their_notifications(): void
+    {
+        $book = Book::factory()->create();
+        $plan = ReadingPlan::factory()->completed()->create(['book_id' => $book->id]);
+        $plan->user->notify(new ReadingPlanReminder($plan, ReminderTiming::OnDueDate));
+
         $book->delete();
+
+        $this->assertDatabaseCount('reading_plans', 0);
+        $this->assertDatabaseCount('notifications', 0);
     }
 
     public function test_a_user_with_reading_plans_cannot_be_deleted(): void
@@ -197,13 +208,13 @@ class ForeignKeyTest extends TestCase
         $plan->save();
     }
 
-    public function test_the_same_user_cannot_plan_the_same_book_twice(): void
+    public function test_the_same_user_can_have_several_plans_for_the_same_book(): void
     {
         $plan = ReadingPlan::factory()->completed()->create();
 
-        $this->expectException(QueryException::class);
-
         ReadingPlan::factory()->create(['user_id' => $plan->user_id, 'book_id' => $plan->book_id]);
+
+        $this->assertDatabaseCount('reading_plans', 2);
     }
 
     public function test_different_users_can_plan_the_same_book(): void

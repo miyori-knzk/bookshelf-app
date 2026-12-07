@@ -6,7 +6,7 @@ use App\Services\ReadingPlanDailyBatch;
 use Illuminate\Console\Command;
 
 /**
- * 読書計画の日次バッチを実行するコマンド（F-33）。毎日 0:00 に実行する（`App\Console\Kernel`、Q-111）。
+ * 読書計画の日次バッチを実行するコマンド（F-33）。毎日 20:00 に実行する（`App\Console\Kernel`、Q-111）。
  */
 class RunReadingPlanDailyBatch extends Command
 {

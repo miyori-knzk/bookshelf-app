@@ -147,16 +147,37 @@ class ReadingPlanDailyBatchTest extends TestCase
         );
     }
 
-    public function test_reminder_stays_unchanged_after_the_plan_is_deleted(): void
+    public function test_reminder_stores_the_plan_id_in_its_own_column(): void
     {
         $plan = $this->createPlan('2026-12-03');
+
         $this->runBatch();
-        $data = DatabaseNotification::query()->sole()->data;
+
+        $this->assertDatabaseHas('notifications', ['reading_plan_id' => $plan->id]);
+    }
+
+    public function test_deleting_a_plan_deletes_only_its_reminders(): void
+    {
+        $plan = $this->createPlan('2026-12-03');
+        $keep = $this->createPlan('2026-12-06');
+        $this->runBatch();
 
         $plan->delete();
-        $this->runBatch();
 
-        $this->assertSame($data, DatabaseNotification::query()->sole()->data);
+        $this->assertSame([$keep->id => 'three_days_before'], $this->sentTimings());
+    }
+
+    public function test_reminder_stays_unchanged_after_the_plan_is_completed_or_rescheduled(): void
+    {
+        $completed = $this->createPlan('2026-12-03');
+        $rescheduled = $this->createPlan('2026-12-06');
+        $this->runBatch();
+        $data = DatabaseNotification::orderBy('data->reading_plan_id')->get()->pluck('data')->all();
+
+        $completed->complete();
+        $rescheduled->reschedule('2026-12-20');
+
+        $this->assertSame($data, DatabaseNotification::orderBy('data->reading_plan_id')->get()->pluck('data')->all());
     }
 
     public function test_command_reports_the_counts(): void
@@ -198,12 +219,12 @@ class ReadingPlanDailyBatchTest extends TestCase
         $this->assertDatabaseCount('notifications', 3);
     }
 
-    public function test_command_is_scheduled_daily_at_midnight_without_overlapping(): void
+    public function test_command_is_scheduled_daily_at_20_without_overlapping(): void
     {
         $event = collect($this->app->make(Schedule::class)->events())
             ->sole(fn (ScheduledEvent $event): bool => str_contains($event->command, 'reading-plans:daily'));
 
-        $this->assertSame('0 0 * * *', $event->expression);
+        $this->assertSame('0 20 * * *', $event->expression);
         $this->assertTrue($event->withoutOverlapping);
         $this->assertSame(60, $event->expiresAt);
     }

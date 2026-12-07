@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ReminderTiming;
 use App\Models\Book;
 use App\Models\Genre;
 use App\Models\ReadingPlan;
 use App\Models\Review;
 use App\Models\User;
+use App\Notifications\ReadingPlanReminder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -321,32 +323,29 @@ class BookControllerTest extends TestCase
             ->assertSessionHasErrors([
                 'title' => 'タイトルは必須です。',
                 'author' => '著者は必須です。',
+                'isbn' => 'ISBNは必須です。',
                 'genres' => 'ジャンルを1つ以上選択してください。',
             ])
-            ->assertSessionDoesntHaveErrors(['isbn', 'published_date'])
+            ->assertSessionDoesntHaveErrors(['published_date'])
             ->assertSessionHasInput('description', '猫の視点で描いた小説');
         $this->assertDatabaseCount('books', 0);
     }
 
-    public function test_store_saves_blank_isbn_and_published_date_as_null(): void
+    public function test_store_saves_blank_published_date_as_null(): void
     {
         $this->actingAs($this->user)
-            ->post(route('books.store'), $this->validInput(['isbn' => '', 'published_date' => '']))
+            ->post(route('books.store'), $this->validInput(['published_date' => '']))
             ->assertSessionHasNoErrors();
 
-        $book = Book::firstOrFail();
-        $this->assertNull($book->isbn);
-        $this->assertNull($book->published_date);
+        $this->assertNull(Book::firstOrFail()->published_date);
     }
 
-    public function test_store_accepts_two_books_without_isbn(): void
+    public function test_store_rejects_blank_isbn(): void
     {
         $this->actingAs($this->user)->post(route('books.store'), $this->validInput(['isbn' => '']))
-            ->assertSessionHasNoErrors();
-        $this->actingAs($this->user)->post(route('books.store'), $this->validInput(['isbn' => '']))
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasErrors(['isbn' => 'ISBNは必須です。']);
 
-        $this->assertSame(2, Book::whereNull('isbn')->count());
+        $this->assertDatabaseCount('books', 0);
     }
 
     public function test_store_keeps_genre_selection_when_validation_fails(): void
@@ -586,17 +585,26 @@ class BookControllerTest extends TestCase
         $this->assertSame('新しい題名', $book->fresh()->title);
     }
 
-    public function test_update_with_blank_isbn_and_published_date_clears_them(): void
+    public function test_update_with_blank_published_date_clears_it(): void
     {
-        $book = $this->createBook(['isbn' => '9784101010014', 'published_date' => '1905-01-01']);
+        $book = $this->createBook(['published_date' => '1905-01-01']);
 
         $this->actingAs($this->user)
-            ->put(route('books.update', $book), $this->validInput(['isbn' => '', 'published_date' => '']))
+            ->put(route('books.update', $book), $this->validInput(['published_date' => '']))
             ->assertSessionHasNoErrors();
 
-        $book->refresh();
-        $this->assertNull($book->isbn);
-        $this->assertNull($book->published_date);
+        $this->assertNull($book->fresh()->published_date);
+    }
+
+    public function test_update_rejects_blank_isbn_and_keeps_current_value(): void
+    {
+        $book = $this->createBook(['isbn' => '9784101010014']);
+
+        $this->actingAs($this->user)
+            ->put(route('books.update', $book), $this->validInput(['isbn' => '']))
+            ->assertSessionHasErrors(['isbn' => 'ISBNは必須です。']);
+
+        $this->assertSame('9784101010014', $book->fresh()->isbn);
     }
 
     public function test_update_rejects_isbn_of_another_book(): void
@@ -617,8 +625,8 @@ class BookControllerTest extends TestCase
 
         $this->actingAs($this->user)
             ->put(route('books.update', $book), ['title' => ''])
-            ->assertSessionHasErrors(['title', 'author', 'genres'])
-            ->assertSessionDoesntHaveErrors(['isbn', 'published_date']);
+            ->assertSessionHasErrors(['title', 'author', 'isbn', 'genres'])
+            ->assertSessionDoesntHaveErrors(['published_date']);
     }
 
     public function test_update_rejects_invalid_isbn_and_published_date_and_keeps_current_values(): void
@@ -706,32 +714,36 @@ class BookControllerTest extends TestCase
         $this->assertDatabaseHas('book_genre', ['book_id' => $keep->id]);
     }
 
-    public function test_book_with_own_reading_plan_is_not_deleted(): void
+    /**
+     * @dataProvider readingPlanOwnerProvider
+     */
+    public function test_book_with_reading_plans_is_deleted_with_plans_and_notifications(bool $ownPlan): void
     {
         $book = $this->createBook();
-        $review = Review::factory()->create(['book_id' => $book->id]);
-        ReadingPlan::factory()->create(['user_id' => $this->user->id, 'book_id' => $book->id]);
+        $planner = $ownPlan ? $this->user : User::factory()->create();
+        $plan = ReadingPlan::factory()->completed()->create(['user_id' => $planner->id, 'book_id' => $book->id]);
+        $planner->notify(new ReadingPlanReminder($plan, ReminderTiming::OnDueDate));
+        $keep = ReadingPlan::factory()->create();
 
         $this->actingAs($this->user)->delete(route('books.destroy', $book))
             ->assertRedirect(route('books.index'))
-            ->assertSessionHas('error', '読書計画がある書籍は削除できません。')
-            ->assertSessionMissing('success');
+            ->assertSessionHas('success', '書籍を削除しました。')
+            ->assertSessionMissing('error');
 
-        $this->assertDatabaseHas('books', ['id' => $book->id]);
-        $this->assertDatabaseHas('reviews', ['id' => $review->id]);
-        $this->assertDatabaseCount('reading_plans', 1);
+        $this->assertDatabaseMissing('books', ['id' => $book->id]);
+        $this->assertDatabaseMissing('reading_plans', ['id' => $plan->id]);
+        $this->assertDatabaseHas('reading_plans', ['id' => $keep->id]);
+        $this->assertDatabaseCount('notifications', 0);
     }
 
-    public function test_book_with_another_users_completed_plan_is_not_deleted_and_shows_error(): void
+    /**
+     * 削除する書籍の読書計画を持つ人。
+     *
+     * @return array<string, array{bool}> ケース名と、削除する本人の計画かどうか
+     */
+    public static function readingPlanOwnerProvider(): array
     {
-        $book = $this->createBook();
-        ReadingPlan::factory()->completed()->create(['book_id' => $book->id]);
-
-        $this->actingAs($this->user)->followingRedirects()->delete(route('books.destroy', $book))
-            ->assertOk()
-            ->assertSee('読書計画がある書籍は削除できません。');
-
-        $this->assertDatabaseHas('books', ['id' => $book->id]);
+        return ['本人の計画' => [true], 'ほかの利用者の計画' => [false]];
     }
 
     public function test_non_owner_cannot_delete_book(): void
@@ -778,22 +790,21 @@ class BookControllerTest extends TestCase
             ->assertDontSee('1906-04-01 00:00:00');
     }
 
-    public function test_show_displays_unregistered_when_isbn_and_published_date_are_missing(): void
+    public function test_show_displays_unregistered_when_published_date_is_missing(): void
     {
-        $book = $this->createBook(['isbn' => null, 'published_date' => null]);
+        $book = $this->createBook(['published_date' => null]);
 
         $this->get(route('books.show', $book))
             ->assertOk()
-            ->assertSeeInOrder(['ISBN:', '未登録', '出版日:', '未登録']);
+            ->assertSeeInOrder(['出版日:', '未登録']);
     }
 
-    public function test_edit_form_is_empty_when_isbn_and_published_date_are_missing(): void
+    public function test_edit_form_is_empty_when_published_date_is_missing(): void
     {
-        $book = $this->createBook(['isbn' => null, 'published_date' => null]);
+        $book = $this->createBook(['published_date' => null]);
 
         $html = $this->actingAs($this->user)->get(route('books.edit', $book))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/name="isbn"[^>]*value=""/', $html);
         $this->assertMatchesRegularExpression('/name="published_date"[^>]*value=""/', $html);
     }
 }

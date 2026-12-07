@@ -5,12 +5,14 @@ namespace App\Notifications;
 use App\Enums\ReminderTiming;
 use App\Models\ReadingPlan;
 use App\Models\User;
+use App\Notifications\Channels\ReadingPlanChannel;
 use Illuminate\Notifications\Notification;
 
 /**
  * 読書計画のリマインダー通知（F-33、★DR10）。データベースにだけ保存する。
  *
- * 件名と本文は、通知を出した時点の内容を保存する。後で計画を変えても、出した通知は変えない（Q-117）。
+ * 件名と本文は、通知を出した時点の内容を保存する。後で計画を読了にしたり期日を変えたりしても、出した通知は変えない。
+ * 計画を削除すると、通知も消える（Q-117）。
  */
 class ReadingPlanReminder extends Notification
 {
@@ -27,11 +29,11 @@ class ReadingPlanReminder extends Notification
      * 通知を送る経路。
      *
      * @param  User  $notifiable  受信者
-     * @return array<int, string> 経路（データベースだけ）
+     * @return array<int, string> 経路（データベースだけ。読書計画の ID を列にも入れるチャンネル）
      */
     public function via(User $notifiable): array
     {
-        return ['database'];
+        return [ReadingPlanChannel::class];
     }
 
     /**

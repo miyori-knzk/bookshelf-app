@@ -60,11 +60,11 @@ class ErrorResponseTest extends TestCase
 
     public function test_validation_message_shows_first_error_and_the_rest_in_japanese(): void
     {
-        // 登録者ID・タイトル・著者・ジャンルの 4 件。最初は `rules()` に書いた順の最初
+        // 登録者ID・タイトル・著者・ISBN・ジャンルの 5 件。最初は `rules()` に書いた順の最初
         $response = $this->postJson('/api/v1/books', []);
 
         $response->assertStatus(422);
-        $this->assertSame('登録者IDは必須です。 （ほか3件のエラー）', $response->json('error'));
+        $this->assertSame('登録者IDは必須です。 （ほか4件のエラー）', $response->json('error'));
         $this->assertStringNotContainsString('more error', $response->json('error'));
     }
 

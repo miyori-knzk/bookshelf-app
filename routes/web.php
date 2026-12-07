@@ -51,9 +51,10 @@ Route::middleware('auth')->group(function (): void {
     // 読書計画（本体は段階 12）
     Route::get('/reading-plans', [ReadingPlanController::class, 'index'])->name('reading-plans.index');
     Route::get('/reading-plans/create', [ReadingPlanController::class, 'create'])->name('reading-plans.create');
-    Route::post('/reading-plans', [ReadingPlanController::class, 'store'])->name('reading-plans.store');
+    // 同じ人の送信がほぼ同時に届いても、進行中の計画が 2 件にならないように、順番に処理する（Q-120）
+    Route::post('/reading-plans', [ReadingPlanController::class, 'store'])->name('reading-plans.store')->block();
     Route::get('/reading-plans/{plan}/edit', [ReadingPlanController::class, 'edit'])->name('reading-plans.edit');
-    Route::put('/reading-plans/{plan}', [ReadingPlanController::class, 'update'])->name('reading-plans.update');
+    Route::put('/reading-plans/{plan}', [ReadingPlanController::class, 'update'])->name('reading-plans.update')->block();
     Route::delete('/reading-plans/{plan}', [ReadingPlanController::class, 'destroy'])->name('reading-plans.destroy');
     Route::post('/reading-plans/{plan}/complete', [ReadingPlanController::class, 'complete'])->name('reading-plans.complete');
 

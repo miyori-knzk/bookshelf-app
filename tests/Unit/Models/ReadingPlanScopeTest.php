@@ -127,7 +127,7 @@ class ReadingPlanScopeTest extends TestCase
         return [
             '3 日前' => [ReminderTiming::ThreeDaysBefore, '2026-12-06', [ReadingPlanStatus::InProgress]],
             '当日' => [ReminderTiming::OnDueDate, '2026-12-03', [ReadingPlanStatus::InProgress]],
-            '3 日後' => [ReminderTiming::ThreeDaysAfter, '2026-11-30', [ReadingPlanStatus::InProgress, ReadingPlanStatus::Expired]],
+            '3 日後' => [ReminderTiming::ThreeDaysAfter, '2026-11-30', [ReadingPlanStatus::Expired]],
         ];
     }
 

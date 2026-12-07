@@ -28,7 +28,7 @@
 | F-02 | 書籍詳細表示           | R     | R     | R      | R          | R       | R         | R            | －            | －            | `books/show`（ジャンル名、`$review->user->name`、`favoriteBooks`・`likedReviews` での判定、`likedByUsers` の件数）、Q-14 |
 | F-03 | 書籍登録               | －     | C・R  | R      | C          | －       | －         | －            | －            | －            | `books/create`・`_form`（ジャンルのチェックボックス）、`docs/validation-rules.md`（`unique:books,isbn`・`exists:genres,id`）、Q-05 |
 | F-04 | 書籍編集               | －     | R・U  | R      | R・C・D    | －       | －         | －            | －            | －            | `books/edit`・`_form`（登録内容とジャンルの選択状態）、`docs/validation-rules.md`（ISBN の一意性は自分を除く）、Q-05 |
-| F-05 | 書籍削除               | －     | R・D  | －      | D（cascade） | D（cascade） | D（cascade） | D（cascade） | R             | －            | `books/show` の削除フォーム、Q-05・Q-12 |
+| F-05 | 書籍削除               | －     | R・D  | －      | D（cascade） | D（cascade） | D（cascade） | D（cascade） | D（cascade）  | D（cascade）  | `books/show` の削除フォーム、Q-05・Q-12・Q-82・Q-117 |
 | F-06 | ジャンル一覧           | －     | －     | R      | R          | －       | －         | －            | －            | －            | `genres/index`（`books_count`）、Q-19 |
 | F-07 | ジャンル詳細           | －     | R     | R      | R          | －       | －         | －            | －            | －            | `genres/show`（そのジャンルの書籍と、各書籍のジャンル名）、Q-19 |
 | F-08 | ジャンル登録           | －     | －     | C・R   | －          | －       | －         | －            | －            | －            | `genres/create`、`docs/validation-rules.md`（`unique:genres,name`）、Q-48 |
@@ -48,13 +48,13 @@
 | F-22 | API 書籍詳細取得       | R     | R     | R      | R          | R       | －         | －            | －            | －            | Q-58-2（`user`・`genres`・平均評価・レビュー件数・`reviews` を含める） |
 | F-23 | API 書籍登録           | R     | C・R  | R      | C          | R       | －         | －            | －            | －            | Q-26（`exists:users,id`）、Q-28（Web と同じ入力チェック）、Q-57（レスポンス）、Q-05 |
 | F-24 | API 書籍更新           | R     | R・U  | R      | R・C・D    | R       | －         | －            | －            | －            | Q-28・Q-41（作成者を変更できる）、Q-57（レスポンス）、Q-05 |
-| F-25 | API 書籍削除           | －     | R・D  | －      | D（cascade） | D（cascade） | D（cascade） | D（cascade） | R             | －            | Q-12（公開API も同じ）、Q-05 |
+| F-25 | API 書籍削除           | －     | R・D  | －      | D（cascade） | D（cascade） | D（cascade） | D（cascade） | D（cascade）  | D（cascade）  | Q-12（公開API も同じ）、Q-05・Q-82・Q-117 |
 | F-26 | 書籍の検索・絞り込み・並び替え | －     | R     | R      | R          | R       | －         | －            | －            | －            | `books/index` の検索フォーム（ジャンルの選択肢、`exists:genres,id`、評価順の平均評価と件数） |
 | F-27 | ISBN 検索             | －     | －     | －      | －          | －       | －         | －            | －            | －            | どのテーブルも操作しない。外部の Google Books API を呼ぶだけ（`docs/error-handling.md`「ISBN 検索の扱い」） |
 | F-28 | 読書計画一覧           | －     | R     | －     | －          | －       | －         | －            | R             | －            | `reading-plans/index`（書籍名、状態の絞り込み）、Q-103 |
-| F-29 | 読書計画作成           | －     | R     | －     | －          | －       | －         | －            | C・R          | －            | `reading-plans/create`（書籍の選択欄）、`docs/validation-rules.md`（`exists`・`unique`）、Q-104 |
+| F-29 | 読書計画作成           | －     | R     | －     | －          | －       | －         | －            | C・R          | －            | `reading-plans/create`（書籍の選択欄）、`docs/validation-rules.md`（`exists`・進行中の重複の `unique`）、Q-84・Q-104 |
 | F-30 | 読書計画編集           | －     | R     | －     | －          | －       | －         | －            | R・U          | －            | `reading-plans/edit`（書籍名、期日の初期値）、Q-106 |
-| F-31 | 読書計画削除           | －     | －     | －     | －          | －       | －         | －            | R・D          | －            | `reading-plans/index` の削除フォーム |
+| F-31 | 読書計画削除           | －     | －     | －     | －          | －       | －         | －            | R・D          | D（cascade）  | `reading-plans/index` の削除フォーム、Q-117 |
 | F-32 | 読書計画の読了         | －     | －     | －     | －          | －       | －         | －            | R・U          | －            | `reading-plans/index` の「読了する」 |
 | F-33 | 読書計画の日次バッチ   | R     | R     | －     | －         | －      | －        | －           | R・U          | C・R          | `reading-plans:daily`（期限切れへの変更、通知の本文の書籍名、同じ通知の確認）、Q-112・Q-113 |
 | F-34 | 通知一覧               | －    | －    | －     | －         | －      | －        | －           | －            | R             | `notifications/index`、Q-115 |
@@ -67,7 +67,7 @@
 | F-02         | `favorites`・`review_likes` は、ログイン中だけ読む（お気に入り済み・いいね済みの判定）。いいねの件数は、ログインしていなくても読む       |
 | F-03・F-23   | `books` に追加したあと `book_genre` に追加する。この 2 つは `DB::transaction()` でまとめる（Q-05）                                      |
 | F-04・F-24   | `books` を更新したあと、`book_genre` を `sync` で入れ替える（外したジャンルの行を削除し、新しく選んだジャンルの行を追加する）。この 2 つは `DB::transaction()` でまとめる（Q-05） |
-| F-05・F-25   | 削除の前に `reading_plans` を読み、その書籍の読書計画があれば削除しない（Q-82）。アプリが削除するのは `books` の 1 行だけ。`review_likes` は、cascade で削除される `reviews` に続いて cascade で削除される（Q-12） |
+| F-05・F-25   | アプリが削除するのは `books` の 1 行だけ。`review_likes` は、cascade で削除される `reviews` に続いて cascade で削除される（Q-12）。`notifications` も、cascade で削除される `reading_plans` に続いて cascade で削除される（Q-82・Q-117） |
 | F-10         | `book_genre` に行があるジャンルは削除しない（Q-17）。外部キーでも削除できない                                                         |
 | F-14・F-15   | 今の状態を読み、無ければ追加し、あれば削除する（`toggle`）                                                                            |
 | F-15         | お気に入り一覧（SC-10）からの解除も、この機能                                                                                         |
