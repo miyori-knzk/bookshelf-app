@@ -15,6 +15,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->string('type');
             $table->morphs('notifiable');
+            $table->foreignId('reading_plan_id')->nullable()->constrained()->cascadeOnDelete();
             $table->text('data');
             $table->timestamp('read_at')->nullable();
             $table->timestamps();

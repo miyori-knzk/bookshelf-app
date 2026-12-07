@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ReadingPlanStatus;
 use Illuminate\Validation\Rule;
 
 /**
@@ -12,7 +13,7 @@ class StoreReadingPlanRequest extends ReadingPlanRequest
     /**
      * 入力チェックのルール。
      *
-     * 同じ利用者は、同じ書籍の計画を、状態を問わず 2 件作れない（Q-84）。ほかの利用者の計画は数えない。
+     * 同じ利用者は、同じ書籍の進行中の計画を 2 件持てない（Q-84）。期限切れ・読了の計画と、ほかの利用者の計画は数えない。
      *
      * @return array<string, array<int, mixed>> 項目ごとの入力チェックのルール
      */
@@ -24,7 +25,9 @@ class StoreReadingPlanRequest extends ReadingPlanRequest
                 'required',
                 'integer',
                 'exists:books,id',
-                Rule::unique('reading_plans', 'book_id')->where('user_id', $this->user()->id),
+                Rule::unique('reading_plans', 'book_id')
+                    ->where('user_id', $this->user()->id)
+                    ->where('status', ReadingPlanStatus::InProgress->value),
             ],
             ...$this->commonRules(),
         ];
@@ -42,7 +45,7 @@ class StoreReadingPlanRequest extends ReadingPlanRequest
             'book_id.required' => '書籍は必須です。',
             'book_id.integer' => '選択された書籍は存在しません。',
             'book_id.exists' => '選択された書籍は存在しません。',
-            'book_id.unique' => 'この書籍の読書計画はすでに登録されています。',
+            'book_id.unique' => 'この書籍には進行中の読書計画があります。',
         ];
     }
 }

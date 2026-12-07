@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
  * 公開API の書籍更新の入力チェック（F-24）。
  *
  * 書籍の項目は Web の書籍編集と同じ（Q-28）。`user_id` は任意で、送られたときだけ検証して、登録者を変える（Q-41）。
+ * `isbn` は必須で、更新でも必ず送る（Q-80・Q-92）。
  */
 class UpdateBookRequest extends BookRequest
 {
@@ -26,7 +27,7 @@ class UpdateBookRequest extends BookRequest
         return [
             'user_id' => ['sometimes', 'integer', 'exists:users,id'],
             ...$this->commonRules(),
-            'isbn' => ['nullable', 'digits:13', Rule::unique('books', 'isbn')->ignore($book)],
+            'isbn' => ['required', 'digits:13', Rule::unique('books', 'isbn')->ignore($book)],
         ];
     }
 

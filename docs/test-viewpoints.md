@@ -83,7 +83,7 @@
 | TP-4-18 | 作成者以外の書籍削除の送信は 403 になり、消えない（Q-47） | 異常系 | `docs/permission-matrix.md` |
 | TP-4-19 | 存在しない ID の書籍詳細は 404 になる | 異常系 | `docs/error-handling.md` |
 | TP-4-20 | ビューのリレーション名で読めて、レビュー件数が増えても SQL の数が増えない（N+1 が無い） | 正常系 | `docs/screen-items.md`、`docs/er-diagram.md` |
-| TP-4-21 | ISBN と出版日が無い書籍は、どちらも「未登録」になる（Q-80） | 境界値 | `docs/screen-items.md` |
+| TP-4-21 | 出版日が無い書籍は、出版日が「未登録」になる（Q-80） | 境界値 | `docs/screen-items.md` |
 
 ## 5. 書籍登録画面
 
@@ -92,7 +92,7 @@
 | TP-5-1 | 登録すると `books` と `book_genre` に行が増え、`user_id` がログイン中のユーザーになる | 正常系 | `docs/crud-matrix.md` |
 | TP-5-2 | 説明・画像URLが空でも登録でき、`null` で保存される | 正常系 | `docs/validation-rules.md`、`docs/table-definitions.md` |
 | TP-5-3 | ジャンルを複数選んで登録できる | 正常系 | `docs/validation-rules.md` |
-| TP-5-4 | 必須項目（タイトル・著者・ジャンル）が空のとき、項目ごとのメッセージで戻る | 異常系 | `docs/screen-input-checks.md` |
+| TP-5-4 | 必須項目（タイトル・著者・ISBN・ジャンル）が空のとき、項目ごとのメッセージで戻る | 異常系 | `docs/screen-input-checks.md` |
 | TP-5-5 | タイトル・著者は 255 文字で通り、256 文字で弾く | 境界値 | `docs/validation-rules.md` |
 | TP-5-6 | ISBN は 13 桁で通り、12 桁・14 桁・数字以外・ハイフン入りを弾く | 境界値 | `docs/validation-rules.md` |
 | TP-5-7 | 登録済みの ISBN を弾く | 異常系 | `docs/screen-input-checks.md` |
@@ -106,8 +106,8 @@
 | TP-5-15 | 未ログインでは開けず、送信しても保存されない | 異常系 | `docs/permission-matrix.md` |
 | TP-5-16 | ジャンルのチェックボックスが、名前順に並ぶ（Q-68） | 正常系 | `docs/screen-items.md`、`docs/questions.md` |
 | TP-5-17 | ISBN 検索は、未ログインでは使えない。JSON を求めなければログイン画面へ移動し、求めれば 401 と `error` が返り、Google には通信しない。ISBN 検索以外のルートの 401 は、これまでどおり `message`（Q-101） | 異常系 | `docs/error-handling.md`、`docs/questions.md` |
-| TP-5-18 | ISBN と出版日が空でも登録でき、`null` で保存される（Q-80） | 境界値 | `docs/validation-rules.md` |
-| TP-5-19 | ISBN の無い書籍は、2 冊以上登録できる（Q-80） | 境界値 | `docs/validation-rules.md` |
+| TP-5-18 | 出版日が空でも登録でき、`null` で保存される（Q-80） | 境界値 | `docs/validation-rules.md` |
+| TP-5-19 | ISBN が空だと「ISBNは必須です。」で戻り、登録されない（Q-80） | 異常系 | `docs/validation-rules.md` |
 | TP-5-20 | 数字 13 桁の ISBN で検索すると、タイトル・著者・説明・画像URL・出版日が JSON で返る（Q-98・Q-99） | 正常系 | `docs/screen-items.md` |
 | TP-5-21 | 著者が複数なら「・」でつなぎ、説明の HTML タグを取り除き（`<br>`・段落の終わりは改行）、画像URL の `http://` を `https://` にする（Q-99） | 正常系 | `docs/questions.md` |
 | TP-5-22 | 出版日は、年月日をそのまま、年月・年だけは 1 日に補い、存在しない日付・読み取れない値・無い場合は `null` にする（Q-98） | 境界値 | `docs/questions.md` |
@@ -138,8 +138,8 @@
 | TP-6-11 | 存在しない ID は 404 になる | 異常系 | `docs/error-handling.md` |
 | TP-6-12 | 途中で失敗すると、`books` の更新も残らない（Q-05） | 異常系 | `docs/error-handling.md` |
 | TP-6-13 | ジャンルのチェックボックスが、名前順に並ぶ（Q-68） | 正常系 | `docs/screen-items.md`、`docs/questions.md` |
-| TP-6-14 | ISBN と出版日が無い書籍の編集画面が、2 つの欄を空にして開く（Q-80） | 境界値 | `docs/screen-items.md` |
-| TP-6-15 | ISBN と出版日を空にして更新すると、元の値が消える（Q-80） | 境界値 | `docs/validation-rules.md` |
+| TP-6-14 | 出版日が無い書籍の編集画面が、出版日の欄を空にして開く（Q-80） | 境界値 | `docs/screen-items.md` |
+| TP-6-15 | 出版日を空にして更新すると、元の値が消える。ISBN を空にすると「ISBNは必須です。」で戻り、元の値が残る（Q-80） | 境界値 | `docs/validation-rules.md` |
 
 ## 7. レビュー編集画面
 
@@ -170,7 +170,6 @@
 | TP-8-9 | 追加日時が同じお気に入りは、`favorites.id` の大きい順に並ぶ（Q-50） | 境界値 | `docs/table-definitions.md` |
 | TP-8-10 | お気に入りが 0 件のとき `?page=2` を開くと、`?page=1` へ移動し、0 件の表示になる（Q-56） | 境界値 | `docs/questions.md` |
 | TP-8-11 | お気に入り・いいねの切り替えで Referer が無いときは、セッションに直前の画面があればそこへ、無ければ `/` へ移動する（Q-70） | 異常系 | `docs/sequence-diagrams.md` |
-| TP-8-12 | ISBN の無い書籍は「ISBN: 未登録」になる（Q-80） | 境界値 | `docs/screen-list.md` |
 
 ## 9. ジャンル一覧画面
 
@@ -279,10 +278,10 @@
 | TP-15-33 | 一覧の `links` の URL に、`keyword`・`genre_id`・`per_page` が引き継がれ、`next` をたどると同じ条件の続きが返る。空の値は付かない（Q-73） | 正常系 | `docs/api-spec.md`、`docs/questions.md` |
 | TP-15-34 | 公開API の応答（一覧・詳細・登録・エラー）の日本語が、`\u5c71`（「山」の文字コード）のようにエスケープされず、そのまま出る。`/api/` 以外の JSON は変わらない（Q-74） | 正常系 | `docs/api-spec.md`、`docs/questions.md` |
 | TP-15-35 | 公開API のエラーの JSON は、`message` を `error` に変えてもキーの順番が変わらない。422 は `error`・`errors` の順で、開発中の 500 は `error` に続けて詳細（`exception`・`file`・`line`・`trace`）が並ぶ（Q-75・Q-79） | 正常系 | `docs/error-handling.md`、`docs/questions.md` |
-| TP-15-36 | 登録は、`isbn`・`published_date` を省いても `null` でも通り、`null` で保存される（Q-80） | 境界値 | `docs/api-spec.md` |
-| TP-15-37 | 更新で `isbn`・`published_date` を省くと元の値が残り、`null` か空文字を送ると消える（Q-92） | 境界値 | `docs/api-spec.md` |
+| TP-15-36 | 登録は、`published_date` を省いても `null` でも通り、`null` で保存される。`isbn` を省くか、`null`・空文字を送ると 422 になる（Q-80） | 境界値 | `docs/api-spec.md` |
+| TP-15-37 | 更新で `published_date`・`description`・`image_url` を省くと元の値が残り、`null` か空文字を送ると消える。`isbn` を省くか、`null`・空文字を送ると 422 になり、元の値が残る（Q-80・Q-92） | 境界値 | `docs/api-spec.md` |
 | TP-15-38 | 更新で存在しない日付を送ると 422 になり、元の出版日が残る | 異常系 | `docs/validation-rules.md` |
-| TP-15-39 | 読書計画がある書籍の削除は、読了した計画だけでも 409 と `error` が返り、何も消えない（Q-82・Q-108） | 異常系 | `docs/api-spec.md` |
+| TP-15-39 | 読書計画がある書籍の削除は 204 になり、読書計画と通知も消える。ほかの利用者の計画、読了した計画も同じ（Q-82・Q-117） | 正常系 | `docs/api-spec.md` |
 
 ## 16. 画面をまたぐ観点
 
@@ -298,12 +297,12 @@
 | TP-16-8 | 存在しない URL・メソッド違いは、404・405 の標準の画面になる | 異常系 | `docs/error-handling.md` |
 | TP-16-9 | 予期しない例外は 500 の画面になり、ログに残る。入力エラー・403・404 はログに残らない | 異常系 | `docs/error-handling.md` |
 | TP-16-10 | ほぼ同時の操作で DB の制約に当たったとき（ISBN・ジャンル名の重複、紐付いたジャンルの削除、ボタンの連打）は、データが壊れず 500 になる | 異常系 | `docs/error-handling.md` |
-| TP-16-11 | シーダーを 2 回実行しても、ユーザー・ジャンル・書籍・お気に入り・いいねが重複しない（全体の 2 回目の `db:seed` は読書計画でエラーになる、Q-93） | 正常系 | `docs/requirements.md` |
+| TP-16-11 | シーダーを 2 回実行しても、ユーザー・ジャンル・書籍・お気に入り・いいねが重複しない（全体の 2 回目の `db:seed` では、レビュー・いいね・読書計画が増える、Q-93） | 正常系 | `docs/requirements.md` |
 | TP-16-12 | シーダーの件数と内容が応用版のとおりになる。ユーザー 5 件・ジャンル 10 件・書籍 11 件（登録者はランダム）。レビューは各書籍 2〜4 件で、1 冊の中の投稿者は重ならず、評価は 1〜5、コメントは評価ごとの定型文。いいねは各レビュー 0〜3 人で、投稿者自身は無い（Q-81）。登録者が複数に分かれることと、いいねが 1 件以上付くことは、偶然に失敗しないように、テストでは確かめない | 正常系 | `docs/requirements.md`、`docs/acceptance-criteria.md` |
-| TP-16-13 | ISBN と出版日が NULL の書籍を複数登録でき、同じ ISBN は登録できない（DB の制約、Q-80） | 境界値 | `docs/table-definitions.md` |
-| TP-16-14 | 読書計画がある書籍は、読了した計画だけでも削除できない（DB の外部キー、Q-82） | 異常系 | `docs/er-diagram.md` |
+| TP-16-13 | 出版日が NULL の書籍を登録できる。ISBN が NULL の書籍と、同じ ISBN の書籍は登録できない（DB の制約、Q-80） | 境界値 | `docs/table-definitions.md` |
+| TP-16-14 | 書籍を削除すると、その読書計画と、計画の通知も削除される（DB の外部キー、Q-82・Q-117） | 正常系 | `docs/er-diagram.md` |
 | TP-16-15 | 読書計画の状態は、`in_progress`・`completed`・`expired` を保存でき、省くと `in_progress` になる。それ以外は保存できない（Q-83） | 異常系 | `docs/table-definitions.md` |
-| TP-16-16 | 同じ利用者は、同じ書籍の読書計画を、状態を問わず 2 件作れない。ほかの利用者は、同じ書籍の計画を作れる（DB の制約、Q-84） | 異常系 | `docs/table-definitions.md` |
+| TP-16-16 | 同じ利用者・同じ書籍の読書計画は、DB では複数件を保存できる（ユニーク制約を付けない、Q-84） | 正常系 | `docs/table-definitions.md` |
 | TP-16-17 | ★応用機能の仮のルート（マイ読書レポート）は、ログイン中は 501、未ログインはログイン画面へ移動する（本体を作る段階で置き換える） | 正常系 | `docs/routing.md` |
 | TP-16-18 | シーダーで読書計画が 6 件入り、利用者・書籍・期日・状態・完了日が受け入れ条件 19 節の表のとおりになる。期日と完了日は、シードした日が基準になる | 正常系 | `docs/acceptance-criteria.md` |
 
@@ -320,7 +319,7 @@
 | TP-17-7 | 作成すると、自分の進行中の計画が増え、一覧へ移動して「読書計画を登録しました。」が出る。ほかの利用者の ID や状態を送っても使わない | 正常系 | `docs/screen-transitions.md` |
 | TP-17-8 | 書籍が空・存在しない ID・整数でないとき、期日が空・日付でないときに、決めたメッセージで戻り、計画は増えない | 異常系 | `docs/screen-input-checks.md` |
 | TP-17-9 | 期日は今日で通り、昨日は弾く（作成・編集、Q-102） | 境界値 | `docs/validation-rules.md` |
-| TP-17-10 | 自分の計画がある書籍は、状態を問わず 2 件目を弾く。ほかの利用者の計画がある書籍は作れる（Q-84） | 異常系 | `docs/validation-rules.md` |
+| TP-17-10 | 自分の進行中の計画がある書籍は、2 件目を弾く。自分の計画が期限切れ・読了だけの書籍と、ほかの利用者の進行中の計画がある書籍は作れる（Q-84） | 異常系 | `docs/validation-rules.md` |
 | TP-17-11 | 編集画面に書籍名・状態・期日の初期値が出て、更新すると期日が変わり、一覧へ移動してメッセージが出る | 正常系 | `docs/screen-items.md` |
 | TP-17-12 | 期限切れの計画の期日を今日以降に変えると、進行中に戻る（Q-106） | 正常系 | `docs/state-transitions.md` |
 | TP-17-13 | 読了にすると、状態が読了、完了日が操作した日時になる。期限切れからも読了にできる（Q-106） | 正常系 | `docs/state-transitions.md` |
@@ -329,20 +328,22 @@
 | TP-17-16 | 他人の計画の編集画面・更新・削除・読了は 403 になり、変わらない | 異常系 | `docs/permission-matrix.md` |
 | TP-17-17 | 読了した計画の編集画面・更新・読了は 403 になり、完了日も変わらない（Q-105） | 異常系 | `docs/permission-matrix.md` |
 | TP-17-18 | 存在しない ID の計画は 404 になる | 異常系 | `docs/routing.md` |
-| TP-17-19 | 読書計画がある書籍を画面から削除すると、書籍一覧へ移動してエラーメッセージが出て、何も消えない。読了した計画だけでも、ほかの利用者の計画でも同じ（Q-82・Q-108） | 異常系 | `docs/error-handling.md` |
+| TP-17-19 | 読書計画がある書籍を画面から削除でき、読書計画と通知も消える。読了した計画も、ほかの利用者の計画も同じ（Q-82・Q-117） | 正常系 | `docs/er-diagram.md` |
+| TP-17-20 | 同じ書籍に進行中の計画があると、期限切れの計画の期日の更新は、期日の欄のエラーになり、変わらない。読了にはできる（Q-84） | 異常系 | `docs/validation-rules.md` |
+| TP-17-21 | 読書計画の登録と更新のルートは、同じセッションの送信を順番に処理する指定が付いている（Q-120） | 正常系 | `docs/routing.md` |
 
 ## 18. 通知・日次バッチ
 
 | ID | 何を確かめるか | 区分 | 元になった設計書 |
 | --- | --- | --- | --- |
 | TP-18-1 | 日次バッチは、期日が今日より前の進行中の計画だけを期限切れにする。今日・明日の計画、読了した計画は変えない（Q-112） | 境界値 | `docs/state-transitions.md` |
-| TP-18-2 | 通知は、期日が 3 日後・今日の進行中と、3 日前の読了していない計画（期限切れを含む）にだけ出る。2 日・4 日ずれた計画と、読了した計画には出ない（Q-112） | 境界値 | `docs/questions.md` |
-| TP-18-3 | 3 種類の件名・本文と、`data` の中身が決めたとおりになる（Q-114） | 正常系 | `docs/table-definitions.md` |
+| TP-18-2 | 通知は、期日が 3 日後・今日の進行中と、3 日前の期限切れの計画にだけ出る。2 日・4 日ずれた計画と、読了した計画には出ない（Q-112） | 境界値 | `docs/questions.md` |
+| TP-18-3 | 3 種類の件名・本文と、`data` の中身が決めたとおりになり、`reading_plan_id` の列に計画の ID が入る（Q-114・Q-117） | 正常系 | `docs/table-definitions.md` |
 | TP-18-4 | 通知は、計画した本人にだけ出る | 正常系 | `docs/crud-matrix.md` |
 | TP-18-5 | 何度実行しても、通知を読んだ後でも、同じ通知は増えない。期日を変えると、同じ種類でも新しい期日の通知が出る（Q-113） | 異常系 | `docs/questions.md` |
-| TP-18-6 | 計画を削除しても、出した通知は内容を変えずに残る（Q-117） | 正常系 | `docs/table-definitions.md` |
+| TP-18-6 | 読書計画を削除すると、その計画の通知も消え、ほかの通知は残る。読了にしても期日を変えても、出した通知は内容を変えずに残る（Q-117） | 正常系 | `docs/table-definitions.md` |
 | TP-18-7 | 途中で失敗すると、期限切れへの変更も通知も残らず、コマンドは失敗する。実行し直すと全部できる（Q-119） | 異常系 | `docs/error-handling.md` |
-| TP-18-8 | コマンドが件数を表示して成功で終わる。毎日 0:00 のスケジュールに、重ならない指定で登録されている（Q-111） | 正常系 | `docs/sequence-diagrams.md` |
+| TP-18-8 | コマンドが件数を表示して成功で終わる。毎日 20:00 のスケジュールに、重ならない指定で登録されている（Q-111） | 正常系 | `docs/sequence-diagrams.md` |
 | TP-18-9 | 応用版シーダーの読書計画 6 件で実行すると、受け入れ条件 19 節のとおりになる。ほかの利用者が計画を作って実行し直すと、その人にだけ通知が増える | 正常系 | `docs/acceptance-criteria.md` |
 | TP-18-10 | 未ログインでは、通知一覧も既読化もログイン画面へ移動し、何も変わらない | 異常系 | `docs/permission-matrix.md` |
 | TP-18-11 | 一覧に自分の通知だけが、件名・本文・未読の印・「既読にする」つきで出る。0 件のときは「通知はありません。」が出て、ベルに件数が出ない | 正常系 | `docs/screen-items.md` |

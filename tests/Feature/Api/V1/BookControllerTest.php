@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Enums\ReminderTiming;
 use App\Models\Book;
 use App\Models\Genre;
 use App\Models\ReadingPlan;
 use App\Models\Review;
 use App\Models\User;
+use App\Notifications\ReadingPlanReminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -462,26 +464,38 @@ class BookControllerTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath('errors.title', ['タイトルは必須です。'])
             ->assertJsonPath('errors.author', ['著者は必須です。'])
+            ->assertJsonPath('errors.isbn', ['ISBNは必須です。'])
             ->assertJsonPath('errors.genres', ['ジャンルを1つ以上選択してください。'])
-            ->assertJsonMissingValidationErrors(['isbn', 'published_date']);
+            ->assertJsonMissingValidationErrors(['published_date']);
         $this->assertSame(0, Book::count());
     }
 
-    public function test_store_accepts_omitted_or_null_isbn_and_published_date(): void
+    public function test_store_accepts_omitted_or_null_published_date(): void
     {
         $omitted = $this->validInput();
-        unset($omitted['isbn'], $omitted['published_date']);
+        unset($omitted['published_date']);
 
         $this->postJson('/api/v1/books', $omitted)
             ->assertCreated()
-            ->assertJsonPath('data.isbn', null)
             ->assertJsonPath('data.published_date', null);
-        $this->postJson('/api/v1/books', $this->validInput(['isbn' => null, 'published_date' => null]))
+        $this->postJson('/api/v1/books', $this->validInput(['isbn' => '9784101010014', 'published_date' => null]))
             ->assertCreated()
-            ->assertJsonPath('data.isbn', null)
             ->assertJsonPath('data.published_date', null);
 
-        $this->assertSame(2, Book::whereNull('isbn')->whereNull('published_date')->count());
+        $this->assertSame(2, Book::whereNull('published_date')->count());
+    }
+
+    public function test_store_rejects_omitted_or_empty_isbn(): void
+    {
+        $omitted = $this->validInput();
+        unset($omitted['isbn']);
+
+        collect([$omitted, $this->validInput(['isbn' => null]), $this->validInput(['isbn' => ''])])
+            ->each(fn (array $input) => $this->postJson('/api/v1/books', $input)
+                ->assertStatus(422)
+                ->assertJsonPath('errors.isbn', ['ISBNは必須です。']));
+
+        $this->assertSame(0, Book::count());
     }
 
     public function test_store_applies_the_same_rules_as_the_web_form(): void
@@ -570,37 +584,59 @@ class BookControllerTest extends TestCase
         $this->assertNotSame('題名だけ', $book->fresh()->title);
     }
 
-    public function test_update_keeps_isbn_and_published_date_when_omitted(): void
+    public function test_update_keeps_published_date_when_omitted(): void
     {
         $book = $this->createBook(['isbn' => '9784873115658', 'published_date' => '2012-06-23']);
         $input = $this->validInput();
-        unset($input['isbn'], $input['published_date']);
+        unset($input['published_date']);
 
         $this->putJson("/api/v1/books/{$book->id}", $input)
             ->assertOk()
-            ->assertJsonPath('data.isbn', '9784873115658')
             ->assertJsonPath('data.published_date', '2012-06-23');
         $this->patchJson("/api/v1/books/{$book->id}", $input)
             ->assertOk()
-            ->assertJsonPath('data.isbn', '9784873115658')
             ->assertJsonPath('data.published_date', '2012-06-23');
     }
 
     /**
      * @dataProvider emptyValueProvider
      */
-    public function test_update_clears_isbn_and_published_date_when_sent_empty(?string $empty): void
+    public function test_update_clears_published_date_when_sent_empty(?string $empty): void
     {
         $book = $this->createBook(['isbn' => '9784873115658', 'published_date' => '2012-06-23']);
 
-        $this->putJson("/api/v1/books/{$book->id}", $this->validInput(['isbn' => $empty, 'published_date' => $empty]))
+        $this->putJson("/api/v1/books/{$book->id}", $this->validInput(['published_date' => $empty]))
             ->assertOk()
-            ->assertJsonPath('data.isbn', null)
             ->assertJsonPath('data.published_date', null);
 
-        $book->refresh();
-        $this->assertNull($book->isbn);
-        $this->assertNull($book->published_date);
+        $this->assertNull($book->fresh()->published_date);
+    }
+
+    /**
+     * @dataProvider emptyValueProvider
+     */
+    public function test_update_rejects_empty_isbn_and_keeps_current_value(?string $empty): void
+    {
+        $book = $this->createBook(['isbn' => '9784873115658']);
+
+        $this->putJson("/api/v1/books/{$book->id}", $this->validInput(['isbn' => $empty]))
+            ->assertStatus(422)
+            ->assertJsonPath('errors.isbn', ['ISBNは必須です。']);
+
+        $this->assertSame('9784873115658', $book->fresh()->isbn);
+    }
+
+    public function test_update_rejects_omitted_isbn(): void
+    {
+        $book = $this->createBook(['isbn' => '9784873115658']);
+        $input = $this->validInput();
+        unset($input['isbn']);
+
+        $this->putJson("/api/v1/books/{$book->id}", $input)
+            ->assertStatus(422)
+            ->assertJsonPath('errors.isbn', ['ISBNは必須です。']);
+
+        $this->assertSame('9784873115658', $book->fresh()->isbn);
     }
 
     /**
@@ -656,19 +692,17 @@ class BookControllerTest extends TestCase
 
     // ---- 書籍削除（F-25）----
 
-    public function test_destroy_returns_409_for_a_book_with_reading_plans(): void
+    public function test_destroy_deletes_a_book_with_reading_plans_and_their_notifications(): void
     {
         $book = $this->createBook();
-        $review = Review::factory()->create(['book_id' => $book->id]);
-        ReadingPlan::factory()->completed()->create(['book_id' => $book->id]);
+        $plan = ReadingPlan::factory()->completed()->create(['book_id' => $book->id]);
+        $plan->user->notify(new ReadingPlanReminder($plan, ReminderTiming::OnDueDate));
 
-        $this->delete("/api/v1/books/{$book->id}")
-            ->assertStatus(409)
-            ->assertExactJson(['error' => '読書計画がある書籍は削除できません。']);
+        $this->deleteJson("/api/v1/books/{$book->id}")->assertNoContent();
 
-        $this->assertDatabaseHas('books', ['id' => $book->id]);
-        $this->assertDatabaseHas('reviews', ['id' => $review->id]);
-        $this->assertDatabaseCount('reading_plans', 1);
+        $this->assertDatabaseMissing('books', ['id' => $book->id]);
+        $this->assertDatabaseCount('reading_plans', 0);
+        $this->assertDatabaseCount('notifications', 0);
     }
 
     public function test_destroy_returns_204_without_body_and_deletes_related_rows(): void

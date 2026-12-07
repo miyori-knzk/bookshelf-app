@@ -53,6 +53,7 @@ abstract class BookRequest extends FormRequest
             'author.required' => '著者は必須です。',
             'author.string' => '著者は文字列で入力してください。',
             'author.max' => '著者は255文字以内で入力してください。',
+            'isbn.required' => 'ISBNは必須です。',
             'isbn.digits' => 'ISBNは13桁の数字で入力してください。',
             'isbn.unique' => 'このISBNはすでに登録されています。',
             'published_date.date_format' => '出版日は正しい日付で入力してください。',

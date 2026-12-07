@@ -55,7 +55,7 @@
 | 2   | `user_id`        | 登録者ID | `BIGINT UNSIGNED`（`foreignId()`）       |      | FK   | －                | `users.id` を参照。ユーザーは削除させない（Q-31）。公開API では、リクエストの `user_id` を入れる（Q-26） |
 | 3   | `title`          | タイトル | `VARCHAR(255)`（`string()`）             |      |      | 255 文字          |                                                         |
 | 4   | `author`         | 著者     | `VARCHAR(255)`（`string()`）             |      |      | 255 文字          |                                                         |
-| 5   | `isbn`           | ISBN     | `VARCHAR(13)`（`string('isbn', 13)`）    | ○    | UK   | 数字 13 桁        | ハイフン無しの ISBN-13。★応用機能で NULL 可にした（Q-80）。NULL どうしは重複にならない。入力も任意（段階 9-6） |
+| 5   | `isbn`           | ISBN     | `VARCHAR(13)`（`string('isbn', 13)`）    |      | UK   | 数字 13 桁        | ハイフン無しの ISBN-13。★応用機能でも NOT NULL（要件「★DR01」で NULL 可にするのは出版日だけ。Q-80）。入力も必須 |
 | 6   | `published_date` | 出版日   | `DATE`（`date()`）                       | ○    |      | －                | ★応用機能で NULL 可にした（★DR01）。入力も任意（段階 9-6） |
 | 7   | `description`    | 説明     | `TEXT`（`text()`）                       | ○    |      | 16,000 文字       | `TEXT` には、どんな文字でも 16,000 文字ほどまで入る。お客さんの回答は「上限なし」だったが、この上限でよいことを確認した（Q-64） |
 | 8   | `image_url`      | 画像URL  | `VARCHAR(255)`（`string()`）             | ○    |      | 255 文字          |                                                         |
@@ -139,8 +139,8 @@
 | No. | 列名           | 論理名     | 型                                   | NULL | キー | 備考                                                                 |
 | --- | -------------- | ---------- | ------------------------------------ | ---- | ---- | -------------------------------------------------------------------- |
 | 1   | `id`           | ID         | `BIGINT UNSIGNED`（`id()`）          |      | PK   | 自動採番                                                             |
-| 2   | `user_id`      | 計画者ID   | `BIGINT UNSIGNED`（`foreignId()`）   |      | FK・UK | `users.id` を参照。ユーザーは削除させない（Q-31）。`book_id` との組でユニーク |
-| 3   | `book_id`      | 書籍ID     | `BIGINT UNSIGNED`（`foreignId()`）   |      | FK・UK | `books.id` を参照。読書計画がある書籍は削除させない（Q-82）。`user_id` との組でユニーク |
+| 2   | `user_id`      | 計画者ID   | `BIGINT UNSIGNED`（`foreignId()`）   |      | FK   | `users.id` を参照。ユーザーは削除させない（Q-31） |
+| 3   | `book_id`      | 書籍ID     | `BIGINT UNSIGNED`（`foreignId()`）   |      | FK   | `books.id` を参照。書籍を削除すると一緒に削除（cascade、Q-82） |
 | 4   | `target_date`  | 期日       | `DATE`（`date()`）                   |      |      | モデルで `date` の cast が必要（ビューが `format()` を呼ぶ）         |
 | 5   | `status`       | 状態       | `ENUM`（`enum()`）                   |      |      | `in_progress`（進行中）・`completed`（読了）・`expired`（期限切れ）。初期値は `in_progress`（Q-83） |
 | 6   | `completed_at` | 完了日     | `TIMESTAMP`（`timestamp()`）         | ○    |      | 画面には日付だけを出す。モデルで `datetime` の cast が必要           |
@@ -148,18 +148,18 @@
 | 8   | `updated_at`   | 更新日時   | `TIMESTAMP`                          | ○    |      |                                                                      |
 
 - 状態の画面での名前は、進行中・期限切れ・読了（Q-107）。値は Enum（`App\Enums\ReadingPlanStatus`）にし、モデルの `$casts` で紐付ける（Q-110）。状態の移り変わりは `docs/state-transitions.md`。
-- `(user_id, book_id)` にユニーク制約を付けて、同じ利用者が同じ書籍の計画を 2 件持てないようにする（状態を問わない、Q-84）。画面では、入力チェックでエラーメッセージを出す。
+- 同じ利用者が同じ書籍に持てる進行中の計画は 1 件まで。期限切れと読了は数えないため、`(user_id, book_id)` にユニーク制約は付けず、入力チェックで守る（Q-84、`docs/validation-rules.md`）。
 
 ## Laravel 標準のテーブル
 
-要件 DR08・★DR10。Laravel 標準のマイグレーションをそのまま使う。どれも基本機能では読み書きしない。`notifications` のほかは、`docs/crud-matrix.md` に列を設けていない。
+要件 DR08・★DR10。Laravel 標準のマイグレーションを使う（`notifications` だけ、列を 1 つ足す）。どれも基本機能では読み書きしない。`notifications` のほかは、`docs/crud-matrix.md` に列を設けていない。
 
 | テーブル                 | 列                                                                                         | 基本機能での扱い                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | `password_reset_tokens`  | `email`（PK）・`token`・`created_at`                                                       | パスワードリセットを作らないため使わない（Q-29）                       |
 | `failed_jobs`            | `id`（PK）・`uuid`（UK）・`connection`・`queue`・`payload`・`exception`・`failed_at`        | 基本機能にはキューで動かす処理が無いため、行は入らない |
 | `personal_access_tokens` | `id`（PK）・`tokenable_type`・`tokenable_id`・`name`・`token`（UK）・`abilities`・`last_used_at`・`expires_at`・`created_at`・`updated_at` | 基本機能の公開API は認証なしのため使わない（Q-35）。★応用機能の Sanctum で使う |
-| `notifications`          | `id`（PK、UUID）・`type`・`notifiable_type`・`notifiable_id`・`data`・`read_at`・`created_at`・`updated_at` | ★応用機能の通知（★DR10）で使う（段階 13）。段階 9-2 から、ナビゲーションが未読件数を読む。受信者は `notifiable_type`・`notifiable_id` で持ち、外部キーは無い |
+| `notifications`          | `id`（PK、UUID）・`type`・`notifiable_type`・`notifiable_id`・`reading_plan_id`（FK、NULL 可。追加した列）・`data`・`read_at`・`created_at`・`updated_at` | ★応用機能の通知（★DR10）で使う（段階 13）。段階 9-2 から、ナビゲーションが未読件数を読む。受信者は `notifiable_type`・`notifiable_id` で持ち、受信者への外部キーは無い。`reading_plan_id` は `reading_plans.id` を参照し、読書計画を削除すると一緒に削除（cascade、Q-117） |
 
-- `notifications` に入るのは、読書計画のリマインダー通知だけ（`type` は `App\Notifications\ReadingPlanReminder`、受信者は計画者）。`data` は JSON で、`reading_plan_id`（読書計画の ID）・`timing`（`three_days_before`・`on_due_date`・`three_days_after`）・`target_date`（通知を出した時点の期日、`YYYY-MM-DD`）・`title`（件名）・`body`（本文）を持つ（Q-114）。同じ計画・種類・期日の通知がすでにあるかは、この中身で確かめる（Q-113）。読書計画への外部キーは無く、計画を削除しても通知は残る（Q-117）。
+- `notifications` に入るのは、読書計画のリマインダー通知だけ（`type` は `App\Notifications\ReadingPlanReminder`、受信者は計画者）。`data` は JSON で、`reading_plan_id`（読書計画の ID）・`timing`（`three_days_before`・`on_due_date`・`three_days_after`）・`target_date`（通知を出した時点の期日、`YYYY-MM-DD`）・`title`（件名）・`body`（本文）を持つ（Q-114）。同じ計画・種類・期日の通知がすでにあるかは、この中身で確かめる（Q-113）。`reading_plan_id` の列は、Laravel 標準の保存では値が入らないため、標準の `DatabaseChannel` を継承した `App\Notifications\Channels\ReadingPlanChannel` で入れる。読書計画を削除すると通知も消え、読了にしても期日を変えても残る（Q-117）。
 - セッション・キャッシュは `file` に保存するため、`sessions`・`cache` テーブルは作らない。

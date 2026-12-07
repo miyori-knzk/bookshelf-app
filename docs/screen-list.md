@@ -23,7 +23,7 @@
 | SC-07  | ジャンル登録   | PG07   | `/genres/create`         | `genres.create`   | `genres/create.blade.php` | app        | 必要             | ジャンル名の入力フォーム                                                                               | F-08        |
 | SC-08  | ジャンル編集   | PG08   | `/genres/{genre}/edit`   | `genres.edit`     | `genres/edit.blade.php`   | app        | 必要             | ジャンル名の入力フォーム（登録内容を初期表示）                                                         | F-09        |
 | SC-09  | レビュー編集   | PG09   | `/reviews/{review}/edit` | `reviews.edit`    | `reviews/edit.blade.php`  | app        | 必要＋投稿者のみ | 対象の書籍名、評価（ラジオボタン）・コメントの入力フォーム                                             | F-12        |
-| SC-10  | お気に入り一覧 | PG10   | `/favorites`             | `favorites.index` | `favorites/index.blade.php` | app      | 必要             | お気に入り書籍（画像・タイトル・著者・ISBN。無いときは「未登録」）、解除ボタン、ページ送り             | F-15・F-16  |
+| SC-10  | お気に入り一覧 | PG10   | `/favorites`             | `favorites.index` | `favorites/index.blade.php` | app      | 必要             | お気に入り書籍（画像・タイトル・著者・ISBN）、解除ボタン、ページ送り             | F-15・F-16  |
 | SC-11  | ランキング     | PG11   | `/ranking`               | `ranking.index`   | `ranking/index.blade.php` | app        | 不要             | 平均評価 TOP10（順位・画像・タイトル・著者・平均評価・レビュー件数）                                   | F-17        |
 | SC-12  | ログイン       | PG12   | `/login`                 | `login`           | `auth/login.blade.php`    | guest      | 不要             | メールアドレス・パスワードの入力フォーム、会員登録へのリンク                                           | F-19        |
 | SC-13  | 会員登録       | PG13   | `/register`              | `register`        | `auth/register.blade.php` | guest      | 不要             | お名前・メールアドレス・パスワード・パスワード確認の入力フォーム、ログインへのリンク                   | F-18        |

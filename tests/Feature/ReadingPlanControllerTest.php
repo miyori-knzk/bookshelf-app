@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -267,18 +268,39 @@ class ReadingPlanControllerTest extends TestCase
             ->assertSessionHasNoErrors();
     }
 
+    public function test_store_rejects_second_plan_while_one_is_in_progress(): void
+    {
+        $plan = $this->createPlan();
+
+        $this->actingAs($this->user)
+            ->post(route('reading-plans.store'), ['book_id' => $plan->book_id, 'target_date' => '2026-12-31'])
+            ->assertSessionHasErrors(['book_id' => 'この書籍には進行中の読書計画があります。']);
+
+        $this->assertDatabaseCount('reading_plans', 1);
+    }
+
     /**
-     * @dataProvider statusProvider
+     * @dataProvider notInProgressStatusProvider
      */
-    public function test_store_rejects_second_plan_for_the_same_book_in_any_status(string $status): void
+    public function test_store_allows_a_book_whose_plan_is_not_in_progress(string $status): void
     {
         $plan = $this->createPlan(['status' => ReadingPlanStatus::from($status)]);
 
         $this->actingAs($this->user)
             ->post(route('reading-plans.store'), ['book_id' => $plan->book_id, 'target_date' => '2026-12-31'])
-            ->assertSessionHasErrors(['book_id' => 'この書籍の読書計画はすでに登録されています。']);
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('reading_plans', 1);
+        $this->assertDatabaseCount('reading_plans', 2);
+    }
+
+    /**
+     * 進行中でない状態。
+     *
+     * @return array<string, array{string}> ケース名と状態の値
+     */
+    public static function notInProgressStatusProvider(): array
+    {
+        return ['期限切れ' => ['expired'], '読了' => ['completed']];
     }
 
     public function test_store_allows_a_book_that_only_another_user_has_planned(): void
@@ -328,6 +350,47 @@ class ReadingPlanControllerTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame(ReadingPlanStatus::InProgress, $plan->fresh()->status);
+    }
+
+    public function test_update_cannot_return_expired_plan_while_another_is_in_progress(): void
+    {
+        $expired = ReadingPlan::factory()->expired()->create(['user_id' => $this->user->id]);
+        $this->createPlan(['book_id' => $expired->book_id]);
+
+        $this->actingAs($this->user)
+            ->from(route('reading-plans.edit', $expired))
+            ->put(route('reading-plans.update', $expired), ['target_date' => '2026-12-31'])
+            ->assertRedirect(route('reading-plans.edit', $expired))
+            ->assertSessionHasErrors(['target_date' => 'この書籍には進行中の読書計画があるため、期日を更新できません。']);
+
+        $unchanged = $expired->fresh();
+        $this->assertSame(ReadingPlanStatus::Expired, $unchanged->status);
+        $this->assertSame($expired->target_date->format('Y-m-d'), $unchanged->target_date->format('Y-m-d'));
+
+        $this->actingAs($this->user)->post(route('reading-plans.complete', $expired))
+            ->assertSessionHas('success', '読書計画を読了にしました。');
+    }
+
+    public function test_update_returns_expired_plan_when_only_others_are_in_progress(): void
+    {
+        $expired = ReadingPlan::factory()->expired()->create(['user_id' => $this->user->id]);
+        ReadingPlan::factory()->create(['book_id' => $expired->book_id]);
+        $this->createPlan();
+
+        $this->actingAs($this->user)
+            ->put(route('reading-plans.update', $expired), ['target_date' => '2026-12-31'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(ReadingPlanStatus::InProgress, $expired->fresh()->status);
+    }
+
+    /**
+     * 同時の送信はテストで再現できないため、順番に処理する指定がルートに付いていることを確かめる（Q-120）。
+     */
+    public function test_store_and_update_routes_block_concurrent_requests_of_the_same_session(): void
+    {
+        $this->assertNotNull(Route::getRoutes()->getByName('reading-plans.store')->locksFor());
+        $this->assertNotNull(Route::getRoutes()->getByName('reading-plans.update')->locksFor());
     }
 
     /**

@@ -31,7 +31,7 @@ enum ReminderTiming: string
     }
 
     /**
-     * この通知の対象になる読書計画の状態（Q-112）。3 日後の通知は、読了していない計画が対象。
+     * この通知の対象になる読書計画の状態（Q-112）。3 日後の通知は、期限切れの計画が対象（期限切れへの変更を先に行う）。
      *
      * @return array<int, ReadingPlanStatus> 対象の状態
      */
@@ -39,7 +39,7 @@ enum ReminderTiming: string
     {
         return match ($this) {
             self::ThreeDaysBefore, self::OnDueDate => [ReadingPlanStatus::InProgress],
-            self::ThreeDaysAfter => [ReadingPlanStatus::InProgress, ReadingPlanStatus::Expired],
+            self::ThreeDaysAfter => [ReadingPlanStatus::Expired],
         };
     }
 

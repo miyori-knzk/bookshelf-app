@@ -83,6 +83,7 @@ Web と公開API のルートをまとめたもの。範囲は基本機能と、
 - `{plan}` は `ReadingPlan` モデルに自動で変換する。見つからないときは 404。
 - 一覧の絞り込みは、クエリ `status` で指定する（F-28）。
 - `/reading-plans/create` と同じ形の `GET /reading-plans/{plan}` は無い。
+- `reading-plans.store` と `reading-plans.update` は `->block()` を付けて、同じセッションの送信を順番に処理する（Q-120）。
 
 ### 通知
 

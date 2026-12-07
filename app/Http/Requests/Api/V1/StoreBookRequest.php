@@ -21,7 +21,7 @@ class StoreBookRequest extends BookRequest
         return [
             'user_id' => ['required', 'integer', 'exists:users,id'],
             ...$this->commonRules(),
-            'isbn' => ['nullable', 'digits:13', 'unique:books,isbn'],
+            'isbn' => ['required', 'digits:13', 'unique:books,isbn'],
         ];
     }
 

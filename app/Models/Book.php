@@ -26,11 +26,6 @@ class Book extends Model
     public const SORTS = ['newest', 'oldest', 'rating', 'title'];
 
     /**
-     * 読書計画がある書籍の削除を止めるときの文言（画面と公開API で同じ。Q-82・Q-108）。
-     */
-    public const HAS_READING_PLANS_MESSAGE = '読書計画がある書籍は削除できません。';
-
-    /**
      * 一括代入できる属性。
      *
      * @var array<int, string>
