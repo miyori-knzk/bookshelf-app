@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -82,21 +81,6 @@ class RouteDefinitionTest extends TestCase
     }
 
     /**
-     * ★応用機能の仮のルート（501 を返す）。本体を作った段階で、そのルートをここから外す。
-     *
-     * @return array<string, array{string, string}> ケース名と、メソッド・URI
-     */
-    public static function stubRouteProvider(): array
-    {
-        $names = ['reports.index'];
-
-        return collect(static::routeProvider())
-            ->filter(fn (array $route): bool => in_array($route[2], $names, true))
-            ->map(fn (array $route): array => [$route[0], $route[1]])
-            ->all();
-    }
-
-    /**
      * URI の `{book}` などを ID（1）に置き換えて、リクエストに使える URI にする。
      *
      * @param  string  $uri  `{book}` などを含む URI
@@ -140,16 +124,6 @@ class RouteDefinitionTest extends TestCase
     public function test_guest_is_redirected_to_login_for_auth_routes(string $method, string $uri): void
     {
         $this->call($method, $this->concreteUri($uri))->assertRedirect(route('login'));
-    }
-
-    /**
-     * @dataProvider stubRouteProvider
-     */
-    public function test_authenticated_user_gets_not_implemented_for_stub_routes(string $method, string $uri): void
-    {
-        $this->actingAs(User::factory()->create())
-            ->call($method, $this->concreteUri($uri))
-            ->assertStatus(501);
     }
 
     public function test_default_api_user_route_is_removed(): void

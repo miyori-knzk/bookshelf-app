@@ -27,13 +27,14 @@
 | SC-11  | ランキング     | PG11   | `/ranking`               | `ranking.index`   | `ranking/index.blade.php` | app        | 不要             | 平均評価 TOP10（順位・画像・タイトル・著者・平均評価・レビュー件数）                                   | F-17        |
 | SC-12  | ログイン       | PG12   | `/login`                 | `login`           | `auth/login.blade.php`    | guest      | 不要             | メールアドレス・パスワードの入力フォーム、会員登録へのリンク                                           | F-19        |
 | SC-13  | 会員登録       | PG13   | `/register`              | `register`        | `auth/register.blade.php` | guest      | 不要             | お名前・メールアドレス・パスワード・パスワード確認の入力フォーム、ログインへのリンク                   | F-18        |
+| SC-14  | マイ読書レポート | ★PG14  | `/reports`               | `reports.index`   | `reports/index.blade.php` | app        | 必要             | 基本統計（総レビュー数・読了冊数・平均評価）、評価分布の横バー、高評価書籍 TOP5、ジャンル別評価傾向 TOP5 |
 | SC-15  | 読書計画一覧   | ★PG15  | `/reading-plans`         | `reading-plans.index`  | `reading-plans/index.blade.php`  | app | 必要             | 状態の絞り込み、自分の読書計画の表（書籍・期日・完了日・状態）、読了する・編集・削除、「新規計画作成」ボタン | F-28・F-31・F-32 |
 | SC-16  | 読書計画作成   | ★PG16  | `/reading-plans/create`  | `reading-plans.create` | `reading-plans/create.blade.php` | app | 必要             | 書籍の選択欄、期日の入力欄                                                                              | F-29        |
 | SC-17  | 読書計画編集   | ★PG17  | `/reading-plans/{plan}/edit` | `reading-plans.edit` | `reading-plans/edit.blade.php` | app | 必要＋所有者のみ（読了した計画は不可） | 対象の書籍名と現在の状態、期日の入力欄（登録内容を初期表示）                           | F-30        |
 | SC-18  | 通知一覧       | ★PG18  | `/notifications`         | `notifications.index`  | `notifications/index.blade.php`  | app | 必要             | 自分の通知（未読の印・件名・本文・日時）、既読にする                                                    | F-34・F-35  |
 
 - レイアウト：app は `components/app-layout.blade.php`（上部にナビゲーション `layouts/navigation.blade.php` が付く）、guest は `components/guest-layout.blade.php`（ロゴだけ）。
-- ★応用機能の画面の ID は、要件の画面 ID（★PG14〜★PG18）の順にする。SC-14（マイ読書レポート）は、画面を作る段階で足す。
+- ★応用機能の画面の ID は、要件の画面 ID（★PG14〜★PG18）の順にする。SC-14 はマイ読書レポート（段階 14）。
 - 「認証 必要」の画面を未ログインで開いたときは、ログイン画面へ移動する想定（Q-10）。
 - 「作成者のみ」「投稿者のみ」の画面をほかのユーザーが開いたときの扱いは Q-47。
 
@@ -56,6 +57,7 @@
 | SC-11  | 評価ランキング TOP 10            |
 | SC-12  | （見出しなし。ロゴとフォームのみ） |
 | SC-13  | （見出しなし。ロゴとフォームのみ） |
+| SC-14  | マイ読書レポート                 |
 | SC-15  | 読書計画                         |
 | SC-16  | 新規読書計画作成                 |
 | SC-17  | 読書計画編集                     |
@@ -98,4 +100,3 @@
 | `components/*.blade.php`             | 画面の部品（レイアウト・ボタン・入力欄など）                         |
 | `layouts/navigation.blade.php`       | 画面の部品（app レイアウトのナビゲーション）                         |
 | 403・404 などのエラー画面            | ビューが無い（Q-47）                                                 |
-| ★応用機能の画面のうち、★PG14        | ビューとルートは段階 9-2 で置いた。画面は段階 14 で作り、そのときに足す（`docs/features.md`「実装の順序」） |

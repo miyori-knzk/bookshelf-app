@@ -66,6 +66,16 @@ class User extends Authenticatable
     }
 
     /**
+     * 自分が投稿したレビュー。
+     *
+     * @return HasMany レビューとの関連
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /**
      * いいねしているレビュー。
      *
      * @return BelongsToMany いいねしたレビューとの関連（`review_likes`）

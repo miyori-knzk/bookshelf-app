@@ -70,6 +70,17 @@ class RelationshipTest extends TestCase
         $this->assertTrue($book->readingPlans->first()->is($plan));
     }
 
+    public function test_user_reviews_relation(): void
+    {
+        $review = Review::factory()->create();
+        Review::factory()->create();
+
+        $user = User::find($review->user_id);
+
+        $this->assertCount(1, $user->reviews);
+        $this->assertTrue($user->reviews->first()->is($review));
+    }
+
     public function test_pivot_tables_record_timestamps(): void
     {
         $user = User::factory()->create();
