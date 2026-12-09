@@ -393,6 +393,8 @@ book_id は計画ごとに異なる書籍を割り当てる（同一ユーザー
 
 - 公開API の書き込み系エンドポイント（POST/PUT/DELETE）には Laravel Sanctum によるトークン認証を導入する
 - `auth:sanctum` ミドルウェアで認証必須化し、BookPolicy で書籍所有者のみ更新・削除できるよう認可する
+- Bearer トークン（`Authorization` ヘッダー）による認証方式を採用する
+- 未認証時・認可エラー時の HTTP ステータスコードを適切に設定する
 
 ### 外部API連携
 
