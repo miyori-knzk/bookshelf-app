@@ -11,12 +11,14 @@ use App\Models\User;
 use App\Notifications\ReadingPlanReminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
  * 段階 7：公開API の書籍の一覧・詳細・登録・更新・削除（F-21〜F-25）。
  *
- * エラーの形（`Accept` が無いとき、404・405・429・500 の `error`）は ErrorResponseTest で確かめる。
+ * 書き込みは、登録者（山田太郎）のトークンで送る（`Sanctum::actingAs()`）。トークンが無い・他人のときの 401・403 は
+ * BookAuthTest で、エラーの形（`Accept` が無いとき、404・405・429・500 の `error`）は ErrorResponseTest で確かめる。
  */
 class BookControllerTest extends TestCase
 {
@@ -27,7 +29,7 @@ class BookControllerTest extends TestCase
     private Genre $genre;
 
     /**
-     * テストで使うユーザー（山田太郎）とジャンル（小説）を作る。
+     * テストで使うユーザー（山田太郎）とジャンル（小説）を作り、山田太郎のトークンで認証する。
      */
     protected function setUp(): void
     {
@@ -35,6 +37,8 @@ class BookControllerTest extends TestCase
 
         $this->user = User::factory()->create(['name' => '山田太郎']);
         $this->genre = Genre::factory()->create(['name' => '小説']);
+
+        Sanctum::actingAs($this->user);
     }
 
     /**
@@ -46,7 +50,6 @@ class BookControllerTest extends TestCase
     private function validInput(array $overrides = []): array
     {
         return [
-            'user_id' => $this->user->id,
             'title' => 'リーダブルコード',
             'author' => 'Dustin Boswell',
             'isbn' => '9784873115658',
@@ -415,51 +418,40 @@ class BookControllerTest extends TestCase
 
     public function test_store_creates_book_with_genres_and_returns_201_in_the_detail_shape(): void
     {
-        $registrant = User::factory()->create(['name' => '鈴木花子']);
-
-        $response = $this->postJson('/api/v1/books', $this->validInput(['user_id' => $registrant->id]));
+        $response = $this->postJson('/api/v1/books', $this->validInput());
 
         $response->assertCreated()
             ->assertJsonPath('data.title', 'リーダブルコード')
-            ->assertJsonPath('data.user', ['id' => $registrant->id, 'name' => '鈴木花子'])
+            ->assertJsonPath('data.user', ['id' => $this->user->id, 'name' => '山田太郎'])
             ->assertJsonPath('data.genres', [['id' => $this->genre->id, 'name' => '小説']])
             ->assertJsonPath('data.reviews', [])
             ->assertJsonPath('data.reviews_avg_rating', null)
             ->assertJsonPath('data.reviews_count', 0);
         $book = Book::firstOrFail();
-        $this->assertSame($registrant->id, $book->user_id);
+        $this->assertSame($this->user->id, $book->user_id);
         $this->assertSame($book->id, $response->json('data.id'));
         $this->assertSame([$this->genre->id], $book->genres()->pluck('genres.id')->all());
     }
 
-    public function test_store_needs_neither_login_nor_csrf_token(): void
+    public function test_store_ignores_user_id_and_registers_the_token_user(): void
     {
-        $this->assertGuest();
+        $other = User::factory()->create(['name' => '鈴木花子']);
 
-        $this->postJson('/api/v1/books', $this->validInput())->assertCreated();
-        $this->post('/api/v1/books', $this->validInput(['isbn' => '9784873115641']), ['Accept' => 'application/json'])->assertCreated();
-    }
-
-    public function test_store_requires_an_existing_user_id(): void
-    {
-        $input = $this->validInput();
-        unset($input['user_id']);
-
-        $this->postJson('/api/v1/books', $input)
-            ->assertStatus(422)
-            ->assertJsonPath('errors.user_id', ['登録者IDは必須です。']);
-        $this->postJson('/api/v1/books', $this->validInput(['user_id' => 9999]))
-            ->assertStatus(422)
-            ->assertJsonPath('errors.user_id', ['登録者が存在しません。']);
-        $this->postJson('/api/v1/books', $this->validInput(['user_id' => 'abc']))
-            ->assertStatus(422)
-            ->assertJsonPath('errors.user_id', ['登録者IDは整数で指定してください。']);
-        $this->assertSame(0, Book::count());
+        $this->postJson('/api/v1/books', $this->validInput(['user_id' => $other->id]))
+            ->assertCreated()
+            ->assertJsonPath('data.user.id', $this->user->id);
+        $this->postJson('/api/v1/books', $this->validInput(['isbn' => '9784101010014', 'user_id' => 9999]))
+            ->assertCreated()
+            ->assertJsonPath('data.user.id', $this->user->id);
+        $this->postJson('/api/v1/books', $this->validInput(['isbn' => '9784101010021', 'user_id' => 'abc']))
+            ->assertCreated()
+            ->assertJsonPath('data.user.id', $this->user->id);
+        $this->assertSame([$this->user->id], Book::pluck('user_id')->unique()->values()->all());
     }
 
     public function test_store_returns_japanese_errors_for_every_failing_field(): void
     {
-        $response = $this->postJson('/api/v1/books', ['user_id' => $this->user->id]);
+        $response = $this->postJson('/api/v1/books', []);
 
         $response->assertStatus(422)
             ->assertJsonPath('errors.title', ['タイトルは必須です。'])
@@ -551,23 +543,18 @@ class BookControllerTest extends TestCase
         $this->assertEqualsCanonicalizing([$other->id, $third->id], $book->genres()->pluck('genres.id')->all());
     }
 
-    public function test_update_changes_the_owner_only_when_user_id_is_sent(): void
+    public function test_update_ignores_user_id_and_keeps_the_owner(): void
     {
-        $newOwner = User::factory()->create(['name' => '鈴木花子']);
+        $other = User::factory()->create(['name' => '鈴木花子']);
         $book = $this->createBook(['isbn' => '9784873115658']);
-        $withoutUserId = $this->validInput();
-        unset($withoutUserId['user_id']);
 
-        $this->putJson("/api/v1/books/{$book->id}", $withoutUserId)
+        $this->putJson("/api/v1/books/{$book->id}", $this->validInput(['user_id' => $other->id]))
             ->assertOk()
             ->assertJsonPath('data.user.id', $this->user->id);
-        $this->putJson("/api/v1/books/{$book->id}", $this->validInput(['user_id' => $newOwner->id]))
-            ->assertOk()
-            ->assertJsonPath('data.user', ['id' => $newOwner->id, 'name' => '鈴木花子']);
         $this->putJson("/api/v1/books/{$book->id}", $this->validInput(['user_id' => 9999]))
-            ->assertStatus(422)
-            ->assertJsonPath('errors.user_id', ['登録者が存在しません。']);
-        $this->assertSame($newOwner->id, $book->fresh()->user_id);
+            ->assertOk()
+            ->assertJsonPath('data.user.id', $this->user->id);
+        $this->assertSame($this->user->id, $book->fresh()->user_id);
     }
 
     public function test_update_requires_the_required_book_fields_for_put_and_patch(): void
@@ -674,14 +661,6 @@ class BookControllerTest extends TestCase
             ->assertJsonPath('errors.isbn', ['このISBNはすでに登録されています。']);
     }
 
-    public function test_update_needs_neither_login_nor_csrf_token(): void
-    {
-        $book = $this->createBook(['isbn' => '9784873115658']);
-
-        $this->assertGuest();
-        $this->put("/api/v1/books/{$book->id}", $this->validInput(), ['Accept' => 'application/json'])->assertOk();
-    }
-
     public function test_update_returns_404_for_missing_book_before_checking_input(): void
     {
         $this->putJson('/api/v1/books/9999', $this->validInput())
@@ -722,14 +701,6 @@ class BookControllerTest extends TestCase
         $this->assertDatabaseMissing('review_likes', ['review_id' => $review->id]);
         $this->assertDatabaseMissing('favorites', ['book_id' => $book->id]);
         $this->getJson("/api/v1/books/{$book->id}")->assertNotFound();
-    }
-
-    public function test_destroy_needs_neither_login_nor_csrf_token(): void
-    {
-        $book = $this->createBook();
-
-        $this->assertGuest();
-        $this->delete("/api/v1/books/{$book->id}", [], ['Accept' => 'application/json'])->assertNoContent();
     }
 
     public function test_destroy_returns_404_for_missing_book(): void

@@ -132,17 +132,18 @@ Fortify が登録するルートをそのまま使う。自分では書かない
 
 入出力は `docs/api-spec.md` を参照。
 
-| メソッド | URI                    | ルート名               | コントローラー                    | 認証 | 機能 |
-| -------- | ---------------------- | ---------------------- | --------------------------------- | ---- | ---- |
-| GET      | `/api/v1/books`        | `api.v1.books.index`   | `Api\V1\BookController@index`     |      | F-21 |
-| GET      | `/api/v1/books/{book}` | `api.v1.books.show`    | `Api\V1\BookController@show`      |      | F-22 |
-| POST     | `/api/v1/books`        | `api.v1.books.store`   | `Api\V1\BookController@store`     |      | F-23 |
-| PUT      | `/api/v1/books/{book}` | `api.v1.books.update`  | `Api\V1\BookController@update`    |      | F-24 |
-| DELETE   | `/api/v1/books/{book}` | `api.v1.books.destroy` | `Api\V1\BookController@destroy`   |      | F-25 |
+| メソッド | URI                    | ルート名               | コントローラー                    | 認証                           | 機能 |
+| -------- | ---------------------- | ---------------------- | --------------------------------- | ------------------------------ | ---- |
+| GET      | `/api/v1/books`        | `api.v1.books.index`   | `Api\V1\BookController@index`     |                                | F-21 |
+| GET      | `/api/v1/books/{book}` | `api.v1.books.show`    | `Api\V1\BookController@show`      |                                | F-22 |
+| POST     | `/api/v1/books`        | `api.v1.books.store`   | `Api\V1\BookController@store`     | `auth:sanctum`                 | F-23 |
+| PUT      | `/api/v1/books/{book}` | `api.v1.books.update`  | `Api\V1\BookController@update`    | `auth:sanctum`（登録者のみ）   | F-24 |
+| DELETE   | `/api/v1/books/{book}` | `api.v1.books.destroy` | `Api\V1\BookController@destroy`   | `auth:sanctum`（登録者のみ）   | F-25 |
 
 - `routes/api.php` のルートには、Laravel が `/api` を付け、`api` ミドルウェアグループ（1 分に 60 回までの回数制限など）をかける。ここでは `v1` を付ける。
 - ルート名は `api.v1.` から始める。付けないと `Route::apiResource()` の名前が Web の `books.index` などと同じになり、ビューの `route('books.index')` がどちらを指すかが、ルートを読み込む順番で決まってしまう。
 - `Route::apiResource()` は `PATCH /api/v1/books/{book}` も作り、`update` につながる。入力チェックは `PUT` と同じ（すべての項目を送る）。
+- 書き込み（`store`・`update`・`destroy`）は、`routes/api.php` の `auth:sanctum` のグループに入れる。`PATCH` も `update` と同じく守られる。「登録者のみ」は、ルートではなく、コントローラーの `$this->authorize()` が `BookPolicy` で行う（Q-127）。
 - Laravel 初期の `GET /api/user`（`auth:sanctum`）は使わないため消す。
 
 ## 作らないルート
@@ -151,4 +152,4 @@ Fortify が登録するルートをそのまま使う。自分では書かない
 | ------------------------------------------ | ----------------------------------------- |
 | `GET /books`                               | 書籍一覧は `/` に置く（Q-01）   |
 | `GET /reviews`・`GET /reviews/{review}` など | レビューの一覧・詳細画面は無い。レビューは書籍詳細に表示する |
-| `GET /api/user`                            | 基本機能の API は認証しない（Q-35）        |
+| `GET /api/user`                            | 要件に無い。トークンの発行・失効も、ルートは作らず tinker で行う（Q-35・Q-126） |

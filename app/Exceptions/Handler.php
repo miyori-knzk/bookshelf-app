@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -43,6 +44,7 @@ class Handler extends ExceptionHandler
      * Register the exception handling callbacks for the application.
      *
      * 公開API（`/api/` の URL）のエラーは、メッセージを `error` に入れ、日本語にして JSON で返す（Q-53・Q-79。`docs/error-handling.md`）。
+     * 公開API の 401（トークンが無い・正しくない）と 403（登録者ではない）も同じ形で返す（Q-127）。
      * ISBN 検索（`/books/isbn/` の URL）の失敗も `error` に入れて返す（Q-101）。登録・編集画面は、`error` が無い応答を
      * 成功として扱い、入力欄を空にするため。Web のエラー画面は、それ以外は変えない。
      */
@@ -77,6 +79,11 @@ class Handler extends ExceptionHandler
             ['error' => 'ISBN検索を利用できません。管理者にお問い合わせください。'], 500
         ));
 
+        // AuthorizationException は、ここに届く前に AccessDeniedHttpException に変わっている
+        $this->renderable(fn (AccessDeniedHttpException $e, Request $request): ?JsonResponse => $this->apiError(
+            $request, 'この書籍を操作する権限がありません。', $e
+        ));
+
         $this->renderable(fn (MethodNotAllowedHttpException $e, Request $request): ?JsonResponse => $this->apiError(
             $request, 'このメソッドには対応していません。', $e
         ));
@@ -99,7 +106,8 @@ class Handler extends ExceptionHandler
     }
 
     /**
-     * ISBN 検索で、未ログインのまま JSON を求められたときは、`error` を付けた 401 で返す（Q-101）。
+     * 公開API で、トークンが無い・正しくないときは、`Accept` に関係なく、`error` を付けた 401 で返す（Q-127）。
+     * ISBN 検索で、未ログインのまま JSON を求められたときも、`error` を付けた 401 で返す（Q-101）。
      * 画面の JavaScript が `error` で失敗を判断するため。JSON を求めない未ログインは、これまでどおりログイン画面へ移動する。
      *
      * @param  Request  $request  受け付けたリクエスト
@@ -108,6 +116,10 @@ class Handler extends ExceptionHandler
      */
     protected function unauthenticated($request, AuthenticationException $exception): Response
     {
+        if ($this->isApiRequest($request)) {
+            return response()->json(['error' => '認証が必要です。'], 401);
+        }
+
         if ($this->isIsbnSearchRequest($request) && $request->expectsJson()) {
             return response()->json(['error' => 'ログインしてからお試しください。'], 401);
         }

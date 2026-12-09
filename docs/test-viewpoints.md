@@ -255,16 +255,16 @@
 | TP-15-10 | `page` は 1 で通り、0 で 422 になる。キーワードは 255 文字で通り、256 文字で 422 になる | 境界値 | `docs/validation-rules.md` |
 | TP-15-11 | 存在しないジャンル ID は 422 になる | 異常系 | `docs/validation-rules.md` |
 | TP-15-12 | 詳細は 200 で書籍を返し、存在しない ID は 404 になる | 正常系 | `docs/api-spec.md` |
-| TP-15-13 | 登録は 201 で、`books` と `book_genre` に行が増え、`user_id` が入力の値になる（Q-26） | 正常系 | `docs/api-spec.md`、`docs/sequence-diagrams.md` |
-| TP-15-14 | `user_id` が無い・存在しないときは 422 になる（Q-26） | 異常系 | `docs/validation-rules.md`、`docs/api-spec.md` |
+| TP-15-13 | 登録は 201 で、`books` と `book_genre` に行が増え、`user_id` がトークンの利用者になる（Q-26・Q-128） | 正常系 | `docs/api-spec.md`、`docs/sequence-diagrams.md` |
+| TP-15-14 | 登録で `user_id` を送っても無視され、存在しない ID でも 422 にならず、登録者はトークンの利用者になる（Q-128） | 異常系 | `docs/validation-rules.md`、`docs/api-spec.md` |
 | TP-15-15 | 登録・更新の書籍の項目は、Web と同じ入力チェックで、エラーは日本語の `errors` で返る（Q-28） | 異常系 | `docs/validation-rules.md`、`docs/api-spec.md` |
 | TP-15-16 | 更新は 200 で更新後を返し、ジャンルが入れ替わる | 正常系 | `docs/api-spec.md` |
-| TP-15-17 | 更新で `user_id` を送ると登録者が変わり、送らなければ変わらない。存在しない ID は 422 になる（Q-41） | 正常系 | `docs/api-spec.md` |
+| TP-15-17 | 更新で `user_id` を送っても無視され、登録者は変わらない（Q-41・Q-128） | 正常系 | `docs/api-spec.md` |
 | TP-15-18 | 更新で必須の項目を送らないと 422 になる。`PATCH` も同じ | 異常系 | `docs/api-spec.md`、`docs/routing.md` |
 | TP-15-19 | 更新で ISBN を変えなくても通り、ほかの書籍の ISBN は 422 になる | 異常系 | `docs/validation-rules.md` |
 | TP-15-20 | 削除は 204 で本文が無く、関連する行も一緒に消える（Q-12） | 正常系 | `docs/api-spec.md`、`docs/crud-matrix.md` |
 | TP-15-21 | 更新・削除で存在しない ID は 404 になる | 異常系 | `docs/api-spec.md` |
-| TP-15-22 | ログインせず、CSRF トークンも無しで、登録・更新・削除ができる | 正常系 | `docs/permission-matrix.md`、`docs/sequence-diagrams.md` |
+| TP-15-22 | 書き込み（登録・更新・削除）は、トークンがあれば CSRF トークン無しで通る。`GET` はトークン無しで通る | 正常系 | `docs/permission-matrix.md`、`docs/sequence-diagrams.md` |
 | TP-15-23 | `Accept: application/json` を付けなくても、エラーが JSON で返る | 異常系 | `docs/error-handling.md` |
 | TP-15-24 | 404（書籍・無いパス）・405 の `error` が日本語で、クラス名が入らない（Q-53・Q-76） | 異常系 | `docs/error-handling.md` |
 | TP-15-25 | 422 の `error` の残りの件数の部分が日本語になる（Q-53） | 異常系 | `docs/error-handling.md`、`docs/api-spec.md` |
@@ -282,6 +282,15 @@
 | TP-15-37 | 更新で `published_date`・`description`・`image_url` を省くと元の値が残り、`null` か空文字を送ると消える。`isbn` を省くか、`null`・空文字を送ると 422 になり、元の値が残る（Q-80・Q-92） | 境界値 | `docs/api-spec.md` |
 | TP-15-38 | 更新で存在しない日付を送ると 422 になり、元の出版日が残る | 異常系 | `docs/validation-rules.md` |
 | TP-15-39 | 読書計画がある書籍の削除は 204 になり、読書計画と通知も消える。ほかの利用者の計画、読了した計画も同じ（Q-82・Q-117） | 正常系 | `docs/api-spec.md` |
+| TP-15-40 | トークン無し・でたらめなトークンで、登録・更新（`PUT`・`PATCH`）・削除は 401 になり、`error` が「認証が必要です。」で、書籍は変わらない（Q-127） | 異常系 | `docs/error-handling.md`、`docs/api-spec.md` |
+| TP-15-41 | `Accept` ヘッダーもトークンも無しでも、ログイン画面へ移動せず、401 の JSON が返る | 異常系 | `docs/error-handling.md` |
+| TP-15-42 | 存在しない ID は、トークンが無ければ 404 ではなく 401 になる（認証が先） | 異常系 | `docs/routing.md`、`docs/error-handling.md` |
+| TP-15-43 | 登録者以外のトークンで、更新（`PUT`・`PATCH`）・削除は 403 になり、`error` が「この書籍を操作する権限がありません。」で、書籍は変わらない（Q-127） | 異常系 | `docs/permission-matrix.md`、`docs/error-handling.md` |
+| TP-15-44 | 登録者以外が不正な本文で更新を送ると、403 ではなく 422 になる（入力チェックが先。Web と同じ、Q-52） | 異常系 | `docs/error-handling.md` |
+| TP-15-45 | 登録者のトークンで、登録・更新・削除ができ、削除後の `GET` は 404 になる。登録は、登録者以外の利用者でもできる | 正常系 | `docs/permission-matrix.md` |
+| TP-15-46 | 失効したトークンは 401 になる。同じ利用者のトークンが複数あっても、失効したものだけが使えなくなる（Q-126） | 異常系 | `docs/features.md` |
+| TP-15-47 | `GET`（一覧・詳細）はトークン無しで 200 になり、でたらめなトークンが付いていても 200 になる | 正常系 | `docs/api-spec.md`、`docs/routing.md` |
+| TP-15-48 | 書き込み（`store`・`update`・`destroy`）のルートに `auth:sanctum` が付き、`index`・`show` には付かない | 正常系 | `docs/routing.md` |
 
 ## 16. 画面をまたぐ観点
 
