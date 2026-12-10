@@ -49,6 +49,8 @@ Laravel は、リクエストに `Accept: application/json` が無いと、エ�
 
 | 場合                                   | 例外                                | ステータス | `error`（案）                                       |
 | -------------------------------------- | ----------------------------------- | ---------- | ----------------------------------------------------- |
+| トークンが無い・正しくない・失効した   | `AuthenticationException`           | 401        | 認証が必要です。（Q-127）                             |
+| 登録者ではない人が、書籍を更新・削除した | `AuthorizationException`（`AccessDeniedHttpException` に変わる） | 403 | この書籍を操作する権限がありません。（Q-127） |
 | 入力がルールに合わない                 | `ValidationException`               | 422        | 最初のエラーのメッセージ（`errors` に項目ごとのメッセージ）。`docs/api-spec.md`「422 の例」 |
 | その ID の書籍が無い                   | `ModelNotFoundException`            | 404        | 書籍が見つかりません。                                |
 | 無いパス                               | `NotFoundHttpException`             | 404        | 指定されたURLは存在しません。                         |
@@ -61,7 +63,8 @@ Laravel は、リクエストに `Accept: application/json` が無いと、エ�
 - 500 は、`APP_DEBUG=false`（本番）のときだけ、上の `error` だけを返す（Q-75）。開発中（`APP_DEBUG=true`）は、原因をたどれるよう、Laravel 標準の詳細つきの JSON のまま。
 - 書籍が無いときの 404 は（Q-76）、Laravel の中で `ModelNotFoundException` が `NotFoundHttpException`（元の例外は `getPrevious()`）に置き換わってからハンドラーに届く。元の例外が `ModelNotFoundException` かどうかで、「書籍が見つかりません。」と「指定されたURLは存在しません。」を分ける。
 - 上の表に無いステータス（413（本文が大きすぎる）・503（メンテナンス中）など）は、Laravel 標準のままにする。JSON では返る（`/api/` は必ず JSON）が、`error` は日本語にしない。起きる場面が基本機能ではほぼ無いため、必要になってから足す。
-- 公開API には認証が無いため、401・403 は基本機能では返さない。★応用機能で Sanctum を入れると、401（トークンが無い・正しくない）と 403（作成者ではない）が増える。
+- 401・403 は、★応用機能（段階 15）で書き込みに Sanctum を入れて増えた。401 は、`Accept` ヘッダーが無くても、ログイン画面へ移動せず JSON で返す（`Handler` の `unauthenticated()`。Laravel 標準だと `{"message": "Unauthenticated."}` になるため、`error` に置き換える）。トークンが無いときも、でたらめなときも、失効したときも、同じ文言にする。
+- 403 は、登録者ではない人が更新・削除したとき。入力チェックは認可より先に動く（Web と同じ。Q-52）ので、登録者以外が不正な本文で更新すると、403 ではなく 422 が先に返る。存在しない ID は、認証（401）の次に 404 が返る（認可より先）。
 
 ## ISBN 検索の扱い
 

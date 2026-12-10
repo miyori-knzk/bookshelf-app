@@ -6,6 +6,7 @@ use App\Models\Genre;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -13,6 +14,8 @@ use Tests\TestCase;
  *
  * `/api/` の URL は、`Accept` ヘッダーが無くても JSON で返し、`error` を日本語にする（Q-53）。
  * Web のエラー画面は変えない。
+ *
+ * 書き込みの入力エラー（422）は、認証したうえで確かめる（トークンが無いときの 401 は V1/BookAuthTest）。
  */
 class ErrorResponseTest extends TestCase
 {
@@ -20,6 +23,8 @@ class ErrorResponseTest extends TestCase
 
     public function test_validation_error_is_json_even_without_accept_header(): void
     {
+        Sanctum::actingAs(User::factory()->create());
+
         // `Accept` を付けない（`post()`）。Web なら入力画面へのリダイレクト（302）になるところ
         $response = $this->post('/api/v1/books', []);
 
@@ -60,21 +65,22 @@ class ErrorResponseTest extends TestCase
 
     public function test_validation_message_shows_first_error_and_the_rest_in_japanese(): void
     {
-        // 登録者ID・タイトル・著者・ISBN・ジャンルの 5 件。最初は `rules()` に書いた順の最初
+        Sanctum::actingAs(User::factory()->create());
+
+        // タイトル・著者・ISBN・ジャンルの 4 件。最初は `rules()` に書いた順の最初
         $response = $this->postJson('/api/v1/books', []);
 
         $response->assertStatus(422);
-        $this->assertSame('登録者IDは必須です。 （ほか4件のエラー）', $response->json('error'));
+        $this->assertSame('タイトルは必須です。 （ほか3件のエラー）', $response->json('error'));
         $this->assertStringNotContainsString('more error', $response->json('error'));
     }
 
     public function test_validation_message_has_no_count_when_there_is_one_error(): void
     {
-        $user = User::factory()->create();
+        Sanctum::actingAs(User::factory()->create());
         $genre = Genre::factory()->create();
 
         $response = $this->postJson('/api/v1/books', [
-            'user_id' => $user->id,
             'title' => 'リーダブルコード',
             'author' => 'Dustin Boswell',
             'isbn' => '123',
@@ -122,6 +128,7 @@ class ErrorResponseTest extends TestCase
         // 422（入力エラー）と、開発中（`APP_DEBUG=true`）の詳細つきの 500 は、標準の JSON のキーの順番のまま、`message` だけを `error` にする
         config(['app.debug' => true, 'logging.default' => 'null']);
         Route::get('/api/v1/test-error', fn () => throw new \RuntimeException('boom'));
+        Sanctum::actingAs(User::factory()->create());
 
         $invalid = $this->postJson('/api/v1/books', []);
         $unexpected = $this->getJson('/api/v1/test-error');
@@ -135,6 +142,8 @@ class ErrorResponseTest extends TestCase
     public function test_error_messages_are_not_unicode_escaped(): void
     {
         // 日本語が `\u5c71`（「山」の文字コード）のような記号にならず、そのまま入る（Q-74）。ルートが無い 404 や、`api` グループの外のエラーも対象
+        Sanctum::actingAs(User::factory()->create());
+
         $responses = [
             $this->get('/api/v1/books/9999'),
             $this->get('/api/v1/no-such-path'),

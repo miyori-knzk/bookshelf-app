@@ -93,8 +93,8 @@
 | F-34 | 通知一覧                   | 自分の通知を一覧表示し、ナビゲーションに未読件数を出す                                 | 必要             | PG18 `GET /notifications`（`notifications.index`）             | 要件 ★PG18・★DR10、`notifications/index`・`layouts/navigation`     |
 | F-35 | 通知の既読化               | 通知を 1 件ずつ既読にする                                                              | 必要＋本人のみ   | `notifications.read`（POST）                                   | 要件 ★PG18、`notifications/index.blade.php`                        |
 | F-36 | マイ読書レポート           | 自分の読書統計（総レビュー数・読了冊数・平均評価・評価分布・高評価書籍・ジャンル別の傾向）を表示 | 必要             | PG14 `GET /reports`（`reports.index`）                         | 要件 ★PG14、「Collectionメソッド活用」、`reports/index.blade.php`  |
-| F-37 | API トークン発行           | 公開API の書き込みに使うトークンを発行する                                             | 段階 15 で決める | 段階 15 で決める                                               | `docs/questions.md` Q-35（要件に発行手段の記載は無い）             |
-| F-38 | 公開API の認証・認可       | F-23〜F-25 を Sanctum のトークン認証にし、更新・削除は BookPolicy で所有者だけに許す   | 必要＋所有者のみ（登録は認証のみ） | `POST`・`PUT`・`DELETE /api/v1/books`                          | 要件「APIエンドポイント一覧」の認証（応用）列、「Sanctum APIトークン認証」 |
+| F-37 | API トークン発行           | 公開API の書き込みに使うトークンを、tinker で発行・失効する（コードは作らない）         | サーバーで tinker を打つ人（アプリの認証ではない） | `./vendor/bin/sail artisan tinker`（手順は `docs/acceptance-criteria.md`「トークンの準備」） | `docs/questions.md` Q-35・Q-126（要件に発行手段の記載は無い）      |
+| F-38 | 公開API の認証・認可       | F-23〜F-25 を Sanctum のトークン認証にし、更新・削除は BookPolicy で所有者だけに許す   | 必要＋所有者のみ（登録は認証のみ） | `POST`・`PUT`・`DELETE /api/v1/books`                          | 要件「APIエンドポイント一覧」の認証（応用）列、「Sanctum APIトークン認証」（Bearer トークン・未認証と認可エラーの HTTP ステータス）、Q-127・Q-128 |
 
 ## 実装の順序
 
@@ -131,13 +131,13 @@
 | 12   | 読書計画（一覧・作成・編集・削除・読了。状態は Enum と cast）                                | F-28〜F-32    |
 | 13   | 日次バッチ（期日を経過した読書計画の状態の変更と、リマインダー通知。Command と Schedule）、通知一覧・既読化 | F-33〜F-35    |
 | 14   | マイ読書レポート（集計は Collection）                                                        | F-36          |
-| 15   | 公開API の認証・認可（トークン発行、`auth:sanctum`、`BookPolicy`、登録者 ID の入力チェックの見直し） | F-37・F-38    |
+| 15   | 公開API の認証・認可（`auth:sanctum`、`BookPolicy`、登録者は `user_id` ではなくトークンの利用者にする。トークンの発行・失効は tinker で行い、コードは作らない（Q-126）） | F-37・F-38    |
 | 16   | 仕上げ（README の更新、カバレッジ 80% 以上の確認、環境構築手順の通し確認）                   | －            |
 
 - 段階 0-1〜0-3 は、それぞれ別のイシュー・ブランチ・PR にする。0-1 と 0-2 は互いに依存しないので、順番は入れ替えてよい。0-3 は 0-1 の後。
 - 段階 0-2 の仮実装：コントローラーは、本体を作る段階まで `abort(501)` を返す。`Book` などのモデルは段階 0-3 までできないため、仮のメソッドは引数なしにし、本体を作る段階で型を付ける。`books.index` だけは、ログイン後の移動先を表示するため、空の一覧を渡して `books/index` を返す（段階 3 までは、書籍があっても「書籍が登録されていません。」と出る）。
 - 段階 0-2 のテスト：`/` の差し替えで `tests/Feature/ExampleTest.php` が前提を失うため削除する。サンプルの `tests/Unit/ExampleTest.php` も一緒に削除する。単体テストは後の段階で追加するため、最初の単体テストができるまでは、`tests/Unit/` を残すために `.gitkeep` を置く（`phpunit.xml` の `Unit` スイートが指している）。その後、モデルのリレーションのテストを `tests/Feature/Models/` から `tests/Unit/Models/` に移し（要件「テスト要件」の単体テスト）、`.gitkeep` は削除した。`tests/TestCase.php` で `withoutVite()` を呼び、画面を返すテストをビルドなしで動くようにする。
-- 段階 0-2 の仮実装のテスト：`RouteDefinitionTest` には、仮実装（`abort(501)`）を前提にしたテスト（`test_authenticated_user_gets_not_implemented_for_stub_routes`・`test_public_routes_do_not_require_login`）があった。ルートの本体を作った段階で、そのルートをこれらの対象から外し、本来のテスト（正しい画面が出るなど）をその段階の `*ControllerTest` に書く。外し忘れると、501 を期待するテストが失敗する。段階 5 で、ログインが必要なルートの仮実装がなくなったため、`test_authenticated_user_gets_not_implemented_for_stub_routes` と、その対象を決める `stubRouteProvider` は削除した。残る `test_public_routes_do_not_require_login` は、段階 6 で `/ranking` を対象から外し、対象は `/api/v1/books` だけになった。段階 7 でそのルートが 501 でなくなり、対象が空になったため、このテストも削除した。公開API のログイン不要は、`tests/Feature/Api/V1/BookControllerTest.php` の `*_needs_neither_login_nor_csrf_token` で確かめる。
+- 段階 0-2 の仮実装のテスト：`RouteDefinitionTest` には、仮実装（`abort(501)`）を前提にしたテスト（`test_authenticated_user_gets_not_implemented_for_stub_routes`・`test_public_routes_do_not_require_login`）があった。ルートの本体を作った段階で、そのルートをこれらの対象から外し、本来のテスト（正しい画面が出るなど）をその段階の `*ControllerTest` に書く。外し忘れると、501 を期待するテストが失敗する。段階 5 で、ログインが必要なルートの仮実装がなくなったため、`test_authenticated_user_gets_not_implemented_for_stub_routes` と、その対象を決める `stubRouteProvider` は削除した。残る `test_public_routes_do_not_require_login` は、段階 6 で `/ranking` を対象から外し、対象は `/api/v1/books` だけになった。段階 7 でそのルートが 501 でなくなり、対象が空になったため、このテストも削除した。公開API のログイン不要は、`tests/Feature/Api/V1/BookControllerTest.php` の `*_needs_neither_login_nor_csrf_token` で確かめていたが、段階 15 で書き込みにトークンが必要になったため、この 3 件は削除した。書き込みにトークンが必要なこと（401・403 など）は、`tests/Feature/Api/V1/BookAuthTest.php` で確かめる。CSRF トークンが要らないことは、`api` のミドルウェアに CSRF の確認が無いことによる（受け入れ条件 AC-15-16〜15-18 の送信で確かめる）。一覧・詳細（`GET`）がトークン無しで通ることは、`BookAuthTest` の `test_reading_needs_no_token` で確かめる。
 - 段階 0-3 のシーダー：要件に無い内容（レビューのコメントと配分、書籍の説明文、お気に入り、いいね）は、案を作って確認を取ってから実装する。
 - AC-2-4 は書籍登録画面が前提のため、段階 1 の PR には「段階 3 で判定」と書き、段階 3 の PR で判定する。
 - 段階 3 の書籍詳細は、レビュー・いいね・お気に入りの本体ができるまで、投稿・切替の操作は動かない（ルート名は 0-2 で揃っている）。段階 5 の後に詳細画面を通しで確かめる。
@@ -165,7 +165,10 @@
 - 段階 13：スケジューラーは `./vendor/bin/sail artisan schedule:work` を手で動かし、`compose.yaml` は変えない（Q-118）。README の手順は段階 16 で足す。
 - 段階 14：集計は `ReadingReport`（`app/Services/`）が、自分のレビュー（`User::reviews()`、書籍とジャンルをまとめて読む）と読了の読書計画から、Collection のメソッドで行い、ビューが使う `$stats` を返す。読了冊数は、読了にした読書計画の書籍の数で、同じ書籍は 1 冊（Q-121）。同点の並び順は Q-122、同じ書籍の複数レビューは Q-123（高評価書籍に 1 回だけ、最高の評価で出す。総レビュー数・平均・評価分布は 1 件ずつ数える）、複数ジャンルの書籍は全ジャンルに数える（Q-124）、高評価書籍は 4 星以上だけ（Q-125）。Q-121〜Q-125 は回答待ちの想定。
 - 段階 16：README には、Google Books API のキーの取得方法を書く。実際のキーは、README を含め、Git に入れるファイルには書かない。
-- 段階 15：`auth:sanctum` の 401 は、そのままでは `{"message": "Unauthenticated."}` になる（段階 9-4 で確認）。公開API のエラーは `error` に入れる方針（Q-79）に合わせて、401 も `error` で返す（AC-15-11）。文言は段階 15 で決める。
+- 段階 15：`auth:sanctum` の 401 は、そのままでは `{"message": "Unauthenticated."}` になる（段階 9-4 で確認）。公開API のエラーは `error` に入れる方針（Q-79）に合わせて、401 も `error` で返す（AC-15-11）。文言は「認証が必要です。」（トークンが無いときも、正しくないときも同じ。Q-127）。403 は「この書籍を操作する権限がありません。」（Q-127）。`Handler`（`unauthenticated()`・`AccessDeniedHttpException` の `renderable`）に集める。
+- 段階 15：書き込み（`POST`・`PUT`・`PATCH`・`DELETE`）は `routes/api.php` の `auth:sanctum` のグループに入れる。一覧・詳細（`GET`）は、認証なしのまま。更新・削除は、コントローラーの `$this->authorize()` で `BookPolicy`（Web と同じ）を使う。入力チェックは認可より先に動く（Web と同じ。Q-52）ので、登録者以外が不正な本文で更新すると、403 ではなく 422 になる。
+- 段階 15：登録者は、トークンの利用者にする。`user_id` は入力チェックのルールを消し、「存在しない項目」と同じに扱う。登録・更新とも、送られても読まず、存在しない ID でも 422 にならない。更新でも登録者は変えない（Web の書籍編集と同じ。Q-128）。
+- 段階 15：トークンの発行・失効・一覧は tinker の 1 行で行う（手順は `docs/acceptance-criteria.md`「トークンの準備」）。トークンは無期限（`config/sanctum.php` の `expiration` は `null` のまま）で、同じ利用者に発行を繰り返すと、古いトークンも使える。使わないものは自動では失効しないので、tinker で手で失効させる（Q-126）。README に書くのは段階 16。
 - `DB::transaction()`（要件「★Database Transaction」）のための段階は作らず、書き込みが複数の SQL になる段階で使う。
 
 ## 今回作らないもの

@@ -16,7 +16,8 @@ use Illuminate\Support\Arr;
 /**
  * 公開API の書籍の一覧・詳細・登録・更新・削除（F-21〜F-25）。
  *
- * 基本機能では認証も認可もしない（誰でも、どの書籍でも更新・削除できる。`docs/permission-matrix.md`）。
+ * 一覧と詳細は認証しない。登録・更新・削除は、Sanctum のトークン認証（`auth:sanctum`。`routes/api.php`）が要り、
+ * 更新・削除は、書籍の登録者だけに許す（`BookPolicy`。`docs/permission-matrix.md`）。
  * エラーの JSON は、例外ハンドラー（`app/Exceptions/Handler.php`）が作る。
  */
 class BookController extends Controller
@@ -67,7 +68,8 @@ class BookController extends Controller
     /**
      * 書籍を登録する（F-23）。
      *
-     * 登録者は、リクエストの `user_id`（Q-26）。登録した書籍を、書籍詳細と同じ形で 201 で返す（Q-57）。
+     * 登録者は、トークンの利用者。送られた `user_id` は読まない（Q-26・Q-128）。
+     * 登録した書籍を、書籍詳細と同じ形で 201 で返す（Q-57）。
      *
      * @param  StoreBookRequest  $request  登録する書籍の項目（入力チェック済み）
      * @return JsonResponse 登録した書籍（ステータス 201）
@@ -76,7 +78,10 @@ class BookController extends Controller
     {
         $validated = $request->validated();
 
-        $book = Book::createWithGenres(Arr::except($validated, 'genres'), $validated['genres']);
+        $book = Book::createWithGenres(
+            ['user_id' => $request->user()->id, ...Arr::except($validated, 'genres')],
+            $validated['genres'],
+        );
 
         return (new BookResource($book->loadDetail()))->response()->setStatusCode(Response::HTTP_CREATED);
     }
@@ -84,7 +89,8 @@ class BookController extends Controller
     /**
      * 書籍を更新する（F-24）。
      *
-     * `user_id` は、送られたときだけ登録者を変える（Q-41）。更新後の書籍を、書籍詳細と同じ形で返す（Q-57）。
+     * 登録者だけが更新できる（登録者以外は 403）。入力チェックは認可より先に動く（Q-52）。
+     * 登録者は変えない。送られた `user_id` は読まない（Q-41・Q-128）。更新後の書籍を、書籍詳細と同じ形で返す（Q-57）。
      *
      * @param  UpdateBookRequest  $request  更新する書籍の項目（入力チェック済み）
      * @param  Book  $book  更新する書籍
@@ -92,6 +98,8 @@ class BookController extends Controller
      */
     public function update(UpdateBookRequest $request, Book $book): BookResource
     {
+        $this->authorize('update', $book);
+
         $validated = $request->validated();
 
         $book->updateWithGenres(Arr::except($validated, 'genres'), $validated['genres']);
@@ -100,7 +108,7 @@ class BookController extends Controller
     }
 
     /**
-     * 書籍を削除する（F-25）。
+     * 書籍を削除する（F-25）。登録者だけが削除できる（登録者以外は 403）。
      *
      * 紐付くジャンル・お気に入り・レビュー・いいねは、外部キーの連鎖削除で一緒に消える（Q-12）。本文なしの 204。
      * 読書計画と、その通知も、外部キーの連鎖削除で一緒に消える（Q-82・Q-117）。
@@ -110,6 +118,8 @@ class BookController extends Controller
      */
     public function destroy(Book $book): Response
     {
+        $this->authorize('delete', $book);
+
         $book->delete();
 
         return response()->noContent();

@@ -7,6 +7,7 @@ use App\Models\User;
 
 /**
  * 書籍の認可。編集・削除は、書籍を登録した本人だけに許す（Q-33・Q-47）。
+ * 公開API の更新・削除（トークンの利用者）も、同じ Policy で許す（F-38）。
  */
 class BookPolicy
 {
