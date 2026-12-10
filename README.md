@@ -347,7 +347,7 @@ erDiagram
     users ||--o{ reading_plans : "読書計画を立てる"
     books ||--o{ reading_plans : "計画の対象になる"
     users ||..o{ notifications : "通知を受け取る（外部キー無し）"
-    reading_plans ||--o{ notifications : "通知の対象になる"
+    reading_plans |o--o{ notifications : "通知の対象になる"
 
     users {
         bigint id PK
