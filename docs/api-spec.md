@@ -16,7 +16,7 @@
 | レスポンスの形式   | JSON（`Content-Type: application/json`）。エラーも JSON で返す（`docs/error-handling.md`） |
 | 文字コード         | UTF-8                                                                                      |
 | 日本語の出力       | `\u5c71` のようにエスケープせず、そのまま出す（Q-74。エラーも同じ）                       |
-| 回数の制限         | 1 分に 60 回まで（IP ごと。Laravel の初期値。Q-78）。超えると 429                         |
+| 回数の制限         | 1 分に 60 回まで（Laravel の初期値。Q-78）。超えると 429。`GET` は IP ごと、トークンが通った登録・更新・削除は利用者ごとに数える。トークンが無い・正しくない書き込みは、先に 401 になり、数えない |
 | レスポンスの作り方 | API Resource（`BookResource`。`ReviewResource`・`UserResource`・`GenreResource` を使う）    |
 
 リクエストには `Accept: application/json` を付けることを勧める。付けなくても JSON で返す（`docs/error-handling.md`「公開API は必ず JSON で返す」）。

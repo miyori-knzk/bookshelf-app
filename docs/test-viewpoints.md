@@ -287,7 +287,7 @@
 | TP-15-42 | 存在しない ID は、トークンが無ければ 404 ではなく 401 になる（認証が先） | 異常系 | `docs/routing.md`、`docs/error-handling.md` |
 | TP-15-43 | 登録者以外のトークンで、更新（`PUT`・`PATCH`）・削除は 403 になり、`error` が「この書籍を操作する権限がありません。」で、書籍は変わらない（Q-127） | 異常系 | `docs/permission-matrix.md`、`docs/error-handling.md` |
 | TP-15-44 | 登録者以外が不正な本文で更新を送ると、403 ではなく 422 になる（入力チェックが先。Web と同じ、Q-52） | 異常系 | `docs/error-handling.md` |
-| TP-15-45 | 登録者のトークンで、登録・更新・削除ができ、削除後の `GET` は 404 になる。登録は、登録者以外の利用者でもできる | 正常系 | `docs/permission-matrix.md` |
+| TP-15-45 | 登録者のトークンで、登録・更新・削除ができ、削除後の `GET` は 404 になる。登録は、利用者を問わず、有効なトークンがあればでき、登録した人がその書籍の登録者になる | 正常系 | `docs/permission-matrix.md` |
 | TP-15-46 | 失効したトークンは 401 になる。同じ利用者のトークンが複数あっても、失効したものだけが使えなくなる（Q-126） | 異常系 | `docs/features.md` |
 | TP-15-47 | `GET`（一覧・詳細）はトークン無しで 200 になり、でたらめなトークンが付いていても 200 になる | 正常系 | `docs/api-spec.md`、`docs/routing.md` |
 | TP-15-48 | 書き込み（`store`・`update`・`destroy`）のルートに `auth:sanctum` が付き、`index`・`show` には付かない | 正常系 | `docs/routing.md` |

@@ -168,7 +168,7 @@
 - 段階 15：`auth:sanctum` の 401 は、そのままでは `{"message": "Unauthenticated."}` になる（段階 9-4 で確認）。公開API のエラーは `error` に入れる方針（Q-79）に合わせて、401 も `error` で返す（AC-15-11）。文言は「認証が必要です。」（トークンが無いときも、正しくないときも同じ。Q-127）。403 は「この書籍を操作する権限がありません。」（Q-127）。`Handler`（`unauthenticated()`・`AccessDeniedHttpException` の `renderable`）に集める。
 - 段階 15：書き込み（`POST`・`PUT`・`PATCH`・`DELETE`）は `routes/api.php` の `auth:sanctum` のグループに入れる。一覧・詳細（`GET`）は、認証なしのまま。更新・削除は、コントローラーの `$this->authorize()` で `BookPolicy`（Web と同じ）を使う。入力チェックは認可より先に動く（Web と同じ。Q-52）ので、登録者以外が不正な本文で更新すると、403 ではなく 422 になる。
 - 段階 15：登録者は、トークンの利用者にする。`user_id` は入力チェックのルールを消し、「存在しない項目」と同じに扱う。登録・更新とも、送られても読まず、存在しない ID でも 422 にならない。更新でも登録者は変えない（Web の書籍編集と同じ。Q-128）。
-- 段階 15：トークンの発行・失効・一覧は tinker の 1 行で行う（手順は `docs/acceptance-criteria.md`「トークンの準備」）。トークンは無期限（`config/sanctum.php` の `expiration` は `null` のまま）で、同じ利用者に発行を繰り返すと、古いトークンも使える。使わないものは失効する（Q-126）。README に書くのは段階 16。
+- 段階 15：トークンの発行・失効・一覧は tinker の 1 行で行う（手順は `docs/acceptance-criteria.md`「トークンの準備」）。トークンは無期限（`config/sanctum.php` の `expiration` は `null` のまま）で、同じ利用者に発行を繰り返すと、古いトークンも使える。使わないものは自動では失効しないので、tinker で手で失効させる（Q-126）。README に書くのは段階 16。
 - `DB::transaction()`（要件「★Database Transaction」）のための段階は作らず、書き込みが複数の SQL になる段階で使う。
 
 ## 今回作らないもの
