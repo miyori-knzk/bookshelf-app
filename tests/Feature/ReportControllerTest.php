@@ -248,27 +248,40 @@ class ReportControllerTest extends TestCase
 
     // ---- 読了冊数（TP-19-11） ----
 
-    public function test_books_read_counts_completed_plans_books_only_once_and_only_own(): void
+    public function test_books_read_counts_reviewed_books_only_once_and_only_own(): void
     {
-        $once = Book::factory()->create();
-        $twice = Book::factory()->create();
-        ReadingPlan::factory()->completed()->create(['user_id' => $this->user->id, 'book_id' => $once->id]);
-        // 同じ書籍を読了にした計画が 2 件あっても、1 冊と数える
-        ReadingPlan::factory()->completed()->create(['user_id' => $this->user->id, 'book_id' => $twice->id]);
-        ReadingPlan::factory()->completed()->create(['user_id' => $this->user->id, 'book_id' => $twice->id]);
-        // 進行中・期限切れ・他人の読了は数えない
-        ReadingPlan::factory()->create(['user_id' => $this->user->id]);
-        ReadingPlan::factory()->expired()->create(['user_id' => $this->user->id]);
-        ReadingPlan::factory()->completed()->create();
+        $once = $this->createBook(['小説']);
+        $twice = $this->createBook(['小説']);
+        $this->review($once, 4);
+        // 同じ書籍に 2 件のレビューがあっても、1 冊と数える
+        $this->review($twice, 5);
+        $this->review($twice, 2);
+        // ほかの利用者のレビューは数えない
+        $this->review($this->createBook(['小説']), 5, User::factory()->create());
 
-        $this->assertSame(2, $this->stats()['summary']['books_read']);
+        $summary = $this->stats()['summary'];
+
+        $this->assertSame(2, $summary['books_read']);
+        // 総レビュー数は、レビュー 1 件ずつ数える
+        $this->assertSame(3, $summary['total_reviews']);
     }
 
-    public function test_books_read_does_not_depend_on_reviews(): void
+    public function test_books_read_does_not_depend_on_reading_plans(): void
     {
-        $this->createAcceptanceReviews();
-
+        // 読書計画を読了にしただけで、レビューが無い書籍は数えない
+        ReadingPlan::factory()->completed()->create(['user_id' => $this->user->id]);
         $this->assertSame(0, $this->stats()['summary']['books_read']);
+
+        // レビューのある書籍の数は、読書計画があっても変わらない
+        $this->createAcceptanceReviews();
+        $this->assertSame(7, $this->stats()['summary']['books_read']);
+
+        // レビュー済みの書籍に読了の計画を作っても、二重に数えない
+        ReadingPlan::factory()->completed()->create([
+            'user_id' => $this->user->id,
+            'book_id' => Review::where('user_id', $this->user->id)->value('book_id'),
+        ]);
+        $this->assertSame(7, $this->stats()['summary']['books_read']);
     }
 
     // ---- 何も無いとき（TP-19-12） ----
