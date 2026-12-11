@@ -7,6 +7,7 @@ use App\Models\ReadingPlan;
 use App\Notifications\ReadingPlanReminder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * 読書計画の日次バッチ（F-33）。期日を過ぎた計画を期限切れにして、リマインダー通知を出す。
@@ -46,7 +47,7 @@ class ReadingPlanDailyBatch
     {
         return ReadingPlan::dueForReminder($timing, $today)
             ->reject(fn (ReadingPlan $plan): bool => $this->hasBeenSent($plan, $timing))
-            ->each(fn (ReadingPlan $plan) => $plan->user->notify(new ReadingPlanReminder($plan, $timing)))
+            ->each(fn (ReadingPlan $plan) => Notification::send($plan->user, new ReadingPlanReminder($plan, $timing)))
             ->count();
     }
 
