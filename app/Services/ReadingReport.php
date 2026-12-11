@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ReadingPlanStatus;
 use App\Models\Genre;
 use App\Models\Review;
 use App\Models\User;
@@ -11,7 +10,7 @@ use Illuminate\Support\Collection;
 /**
  * マイ読書レポートの集計（F-36）。
  *
- * 利用者の自分のレビューと読書計画から、画面（`reports/index`）が使う統計を作る。
+ * 利用者の自分のレビューから、画面（`reports/index`）が使う統計を作る。
  * 集計は Collection のメソッドで行う（要件「Collectionメソッド活用」）。
  */
 class ReadingReport
@@ -40,7 +39,7 @@ class ReadingReport
         $reviews = $user->reviews()->with('book.genres')->get();
 
         return [
-            'summary' => $this->summary($user, $reviews),
+            'summary' => $this->summary($reviews),
             'rating_distribution' => $this->ratingDistribution($reviews),
             'top_rated_books' => $this->topRatedBooks($reviews),
             'genre_ratings' => $this->genreRatings($reviews),
@@ -50,23 +49,18 @@ class ReadingReport
     /**
      * 基本統計を返す。
      *
-     * 読了冊数は、読了にした読書計画の書籍の数で、同じ書籍は 1 冊と数える（Q-121）。
+     * 読了冊数は、自分がレビューした書籍の数で、同じ書籍は、レビューが何件あっても 1 冊と数える（Q-121）。
+     * 読書計画の状態は関係しない。
      * レビューが無いときの平均評価は 0（画面は「-」と表示する）。
      *
-     * @param  User  $user  利用者
      * @param  Collection<int, Review>  $reviews  利用者のレビュー
      * @return array{total_reviews: int, books_read: int, average_rating: float} 基本統計
      */
-    private function summary(User $user, Collection $reviews): array
+    private function summary(Collection $reviews): array
     {
         return [
             'total_reviews' => $reviews->count(),
-            'books_read' => $user->readingPlans()
-                ->withStatus(ReadingPlanStatus::Completed)
-                ->get()
-                ->pluck('book_id')
-                ->unique()
-                ->count(),
+            'books_read' => $reviews->pluck('book_id')->unique()->count(),
             'average_rating' => (float) $reviews->avg('rating'),
         ];
     }

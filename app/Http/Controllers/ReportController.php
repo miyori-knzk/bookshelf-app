@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 /**
  * マイ読書レポート（F-36）。
  *
- * ルートの `auth` ミドルウェアでログインを確かめる。自分のレビューと読書計画だけを集計する。
+ * ルートの `auth` ミドルウェアでログインを確かめる。自分のレビューだけを集計する。
  */
 class ReportController extends Controller
 {
