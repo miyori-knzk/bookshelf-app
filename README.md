@@ -37,7 +37,7 @@
 - **外部API**：Google Books API（ISBN 検索）
 - **データベース**：MySQL 8.4
 - **データベース管理ツール**：phpMyAdmin
-- **フロントエンド**：Vite 5・Tailwind CSS 3・Alpine.js 3
+- **フロントエンド**：Vite 5・Tailwind CSS 3（@tailwindcss/forms）・Alpine.js 3
 - **開発環境**：Docker（Laravel Sail）
 - **テストツール**：PHPUnit 10
 
@@ -180,7 +180,7 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 テストは MySQL の `testing` データベースで動く（`phpunit.xml`）。普段使う `laravel` データベースのデータは消えない。`.env.testing` は作らなくてよい。
 
-- `sail artisan config:cache` を実行した状態でテストすると、`testing` ではなく `laravel` が対象になり、データが消える。先に `./vendor/bin/sail artisan config:clear` を実行する。
+- 設定をキャッシュしていると（`sail artisan config:cache`）、テストが `testing` ではなく `laravel` のデータを消す。キャッシュした場合は、テストの前に `./vendor/bin/sail artisan config:clear` を実行する。
 - `testing` データベースは、MySQL のボリュームを最初に作るときにだけ作られる。「Unknown database 'testing'」で失敗するときは、次のコマンドで作る。
 
     ```bash
@@ -223,7 +223,7 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 | カラム名 | 型 | primary key | unique key | not null | foreign key |
 | --- | --- | --- | --- | --- | --- |
-| id | unsigned bigint | ○ | | ○ | |
+| id | bigint unsigned | ○ | | ○ | |
 | name | varchar(255) | | | ○ | |
 | email | varchar(255) | | ○ | ○ | |
 | email_verified_at | timestamp | | | | |
@@ -236,8 +236,8 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 | カラム名 | 型 | primary key | unique key | not null | foreign key |
 | --- | --- | --- | --- | --- | --- |
-| id | unsigned bigint | ○ | | ○ | |
-| user_id | unsigned bigint | | | ○ | users(id) |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | | ○ | users(id) |
 | title | varchar(255) | | | ○ | |
 | author | varchar(255) | | | ○ | |
 | isbn | varchar(13) | | ○ | ○ | |
@@ -251,7 +251,7 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 | カラム名 | 型 | primary key | unique key | not null | foreign key |
 | --- | --- | --- | --- | --- | --- |
-| id | unsigned bigint | ○ | | ○ | |
+| id | bigint unsigned | ○ | | ○ | |
 | name | varchar(255) | | ○ | ○ | |
 | created_at | timestamp | | | | |
 | updated_at | timestamp | | | | |
@@ -260,9 +260,9 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 | カラム名 | 型 | primary key | unique key | not null | foreign key |
 | --- | --- | --- | --- | --- | --- |
-| id | unsigned bigint | ○ | | ○ | |
-| book_id | unsigned bigint | | ○（genre_id との組） | ○ | books(id) |
-| genre_id | unsigned bigint | | ○（book_id との組） | ○ | genres(id) |
+| id | bigint unsigned | ○ | | ○ | |
+| book_id | bigint unsigned | | ○（genre_id との組） | ○ | books(id) |
+| genre_id | bigint unsigned | | ○（book_id との組） | ○ | genres(id) |
 | created_at | timestamp | | | | |
 | updated_at | timestamp | | | | |
 
@@ -270,21 +270,23 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 | カラム名 | 型 | primary key | unique key | not null | foreign key |
 | --- | --- | --- | --- | --- | --- |
-| id | unsigned bigint | ○ | | ○ | |
-| user_id | unsigned bigint | | | ○ | users(id) |
-| book_id | unsigned bigint | | | ○ | books(id) |
-| rating | unsigned tinyint | | | ○ | |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | | ○ | users(id) |
+| book_id | bigint unsigned | | | ○ | books(id) |
+| rating | tinyint unsigned | | | ○ | |
 | comment | text | | | ○ | |
 | created_at | timestamp | | | | |
 | updated_at | timestamp | | | | |
+
+※ `rating` は 1〜5（入力チェックで守る。DB の制約ではない）
 
 ### favorites（お気に入り）
 
 | カラム名 | 型 | primary key | unique key | not null | foreign key |
 | --- | --- | --- | --- | --- | --- |
-| id | unsigned bigint | ○ | | ○ | |
-| user_id | unsigned bigint | | ○（book_id との組） | ○ | users(id) |
-| book_id | unsigned bigint | | ○（user_id との組） | ○ | books(id) |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | ○（book_id との組） | ○ | users(id) |
+| book_id | bigint unsigned | | ○（user_id との組） | ○ | books(id) |
 | created_at | timestamp | | | | |
 | updated_at | timestamp | | | | |
 
@@ -292,9 +294,9 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 | カラム名 | 型 | primary key | unique key | not null | foreign key |
 | --- | --- | --- | --- | --- | --- |
-| id | unsigned bigint | ○ | | ○ | |
-| user_id | unsigned bigint | | ○（review_id との組） | ○ | users(id) |
-| review_id | unsigned bigint | | ○（user_id との組） | ○ | reviews(id) |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | ○（review_id との組） | ○ | users(id) |
+| review_id | bigint unsigned | | ○（user_id との組） | ○ | reviews(id) |
 | created_at | timestamp | | | | |
 | updated_at | timestamp | | | | |
 
@@ -302,14 +304,16 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 | カラム名 | 型 | primary key | unique key | not null | foreign key |
 | --- | --- | --- | --- | --- | --- |
-| id | unsigned bigint | ○ | | ○ | |
-| user_id | unsigned bigint | | | ○ | users(id) |
-| book_id | unsigned bigint | | | ○ | books(id) |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | | ○ | users(id) |
+| book_id | bigint unsigned | | | ○ | books(id) |
 | target_date | date | | | ○ | |
 | status | enum('in_progress', 'completed', 'expired') | | | ○ | |
 | completed_at | timestamp | | | | |
 | created_at | timestamp | | | | |
 | updated_at | timestamp | | | | |
+
+※ `status` の初期値は `in_progress`（進行中）
 
 ### notifications（通知）
 
@@ -318,8 +322,8 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 | id | char(36) | ○ | | ○ | |
 | type | varchar(255) | | | ○ | |
 | notifiable_type | varchar(255) | | | ○ | |
-| notifiable_id | unsigned bigint | | | ○ | |
-| reading_plan_id | unsigned bigint | | | | reading_plans(id) |
+| notifiable_id | bigint unsigned | | | ○ | |
+| reading_plan_id | bigint unsigned | | | | reading_plans(id) |
 | data | text | | | ○ | |
 | read_at | timestamp | | | | |
 | created_at | timestamp | | | | |
