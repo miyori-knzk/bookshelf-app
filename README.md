@@ -1,8 +1,8 @@
 # BookShelf 書籍レビューアプリ
 
-読んだ本を登録して、レビューを共有するためのアプリ。Blade の Web 画面と、外部向けの公開API（JSON）を持つ。
-設計書は [`docs/`](docs/) にある。実装と設計書が食い違ったら設計書を正とする。
+設計書は [`docs/`](docs/) にある。
 
+- [概要](#概要)
 - [作成者](#作成者)
 - [使用技術](#使用技術)
 - [開発環境URL](#開発環境url)
@@ -10,9 +10,20 @@
 - [環境構築手順](#環境構築手順)
 - [テスト](#テスト)
 - [機能一覧](#機能一覧)
+- [テーブル仕様](#テーブル仕様)
 - [ER図](#er図)
 - [APIエンドポイント一覧](#apiエンドポイント一覧)
 - [開発ルールの例外](#開発ルールの例外)
+
+## 概要
+
+読んだ本を登録してレビューを共有し、読書の計画と振り返りができるアプリ。Blade の Web 画面と外部向けの公開API（JSON）を持つ。
+
+- 書籍の登録と検索（ISBN から書籍情報の取り込みもできる）
+- ジャンル分け・レビュー・いいね・お気に入り・評価ランキング
+- 読書計画とリマインダー通知
+- 自分の読書の傾向を見るマイ読書レポート
+- 公開API（登録・更新・削除はトークン認証）
 
 ## 作成者
 
@@ -22,10 +33,11 @@
 
 - **言語**：PHP 8.5
 - **フレームワーク**：Laravel 10
-- **認証**：Laravel Fortify（Web 画面のセッション認証）
+- **認証**：Laravel Fortify（Web 画面のセッション認証）・Laravel Sanctum（公開API のトークン認証）
+- **外部API**：Google Books API（ISBN 検索）
 - **データベース**：MySQL 8.4
 - **データベース管理ツール**：phpMyAdmin
-- **フロントエンド**：Vite 5・Tailwind CSS 3・Alpine.js 3
+- **フロントエンド**：Vite 5・Tailwind CSS 3（@tailwindcss/forms）・Alpine.js 3
 - **開発環境**：Docker（Laravel Sail）
 - **テストツール**：PHPUnit 10
 
@@ -68,7 +80,20 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
     DB_PASSWORD=password
     ```
 
-4. **Composer の依存パッケージを入れる**
+4. **Google Books API のキーを設定する**（ISBN 検索を使う場合）
+
+    1. [Google Cloud コンソール](https://console.cloud.google.com/)でプロジェクトを作る
+    2. 「API とサービス」の「ライブラリ」で「Books API」を有効にする
+    3. 「認証情報」の「認証情報を作成」から「API キー」を選ぶ
+    4. 作ったキーを `.env` に書く
+
+        ```
+        GOOGLE_BOOKS_API_KEY=取得したキー
+        ```
+
+    キーが無くてもアプリは動くが ISBN 検索は失敗しやすい。キーは Git に入れるファイルに書かない。詳しくは Google の [Using the API](https://developers.google.com/books/docs/v1/using) を参照。
+
+5. **Composer の依存パッケージを入れる**
 
     ```bash
     docker run --rm \
@@ -80,7 +105,7 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
         composer install --ignore-platform-reqs
     ```
 
-5. **コンテナを起動する**
+6. **コンテナを起動する**
 
     ```bash
     ./vendor/bin/sail up -d
@@ -88,13 +113,13 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
     初回はイメージの作成に時間がかかる。
 
-6. **アプリケーションキーを作る**
+7. **アプリケーションキーを作る**
 
     ```bash
     ./vendor/bin/sail artisan key:generate
     ```
 
-7. **テーブルを作り、初期データを入れる**
+8. **テーブルを作り、初期データを入れる**
 
     ```bash
     ./vendor/bin/sail artisan migrate --seed
@@ -102,14 +127,16 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
     接続エラーになったときは、MySQL の起動が終わっていないので、少し待ってから実行し直す。
 
-8. **画面の CSS と JavaScript をビルドする**
+    初期データを入れるのは空のデータベースに 1 回だけ。入れ直すときは `./vendor/bin/sail artisan migrate:fresh --seed` を使う（今のデータは消える）。
+
+9. **画面の CSS と JavaScript をビルドする**
 
     ```bash
     ./vendor/bin/sail npm install
     ./vendor/bin/sail npm run build
     ```
 
-9. **ログインする**
+10. **ログインする**
 
     <http://localhost/login> を開き、次のユーザーでログインする。
 
@@ -118,18 +145,42 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
     ほかに `suzuki@example.com`・`tanaka@example.com`・`sato@example.com`・`takahashi@example.com` も使える（パスワードはどれも `password`）。
 
+11. **データベースを確認する**
+
+    <http://localhost:8080> を開き、phpMyAdmin に `laravel` データベースとそのテーブルが表示されることを確かめる。
+
+### 日次バッチを動かす
+
+毎日 20:00（日本時間）に、期日を過ぎた読書計画を「期限切れ」にしてリマインダー通知を出す。定刻に動かすには次のコマンドを実行したままにする（止めるときは Ctrl+C）。
+
+```bash
+./vendor/bin/sail artisan schedule:work
+```
+
+時刻を待たずに今すぐ実行するときは次のコマンドを使う。
+
+```bash
+./vendor/bin/sail artisan reading-plans:daily
+```
+
 ## テスト
 
 コンテナを起動してから実行する。
 
 ```bash
 ./vendor/bin/sail up -d
-./vendor/bin/sail test
+./vendor/bin/sail artisan test
+```
+
+カバレッジは次のコマンドで確かめる。目標は 80% 以上。
+
+```bash
+./vendor/bin/sail artisan test --coverage
 ```
 
 テストは MySQL の `testing` データベースで動く（`phpunit.xml`）。普段使う `laravel` データベースのデータは消えない。`.env.testing` は作らなくてよい。
 
-- `sail artisan config:cache` を実行した状態でテストすると、`testing` ではなく `laravel` が対象になり、データが消える。先に `./vendor/bin/sail artisan config:clear` を実行する。
+- 設定をキャッシュしていると（`sail artisan config:cache`）、テストが `testing` ではなく `laravel` のデータを消す。キャッシュした場合は、テストの前に `./vendor/bin/sail artisan config:clear` を実行する。
 - `testing` データベースは、MySQL のボリュームを最初に作るときにだけ作られる。「Unknown database 'testing'」で失敗するときは、次のコマンドで作る。
 
     ```bash
@@ -141,24 +192,149 @@ Windows 上の WSL（Ubuntu）で開発している。PHP・MySQL・Node.js は 
 
 詳しくは [`docs/features.md`](docs/features.md) を参照。
 
-| 分類                   | 機能                                                                 | ログイン |
-| ---------------------- | -------------------------------------------------------------------- | -------- |
-| 書籍                   | 一覧・詳細                                                           | 不要     |
-|                        | 登録                                                                 | 必要     |
-|                        | 編集・削除（登録した本人だけ）                                       | 必要     |
-| ジャンル               | 一覧・詳細・登録・編集・削除（書籍が紐付いていると削除できない）     | 必要     |
-| レビュー               | 投稿                                                                 | 必要     |
-|                        | 編集・削除（投稿した本人だけ）                                       | 必要     |
-| いいね・お気に入り     | レビューへのいいね、書籍のお気に入り登録・解除、お気に入り一覧       | 必要     |
-| ランキング             | 平均評価の TOP10                                                     | 不要     |
-| 認証                   | 会員登録・ログイン                                                   | 不要     |
-|                        | ログアウト                                                           | 必要     |
-| 公開API                | 書籍の一覧・詳細・登録・更新・削除                                   | 不要     |
+| 分類               | 機能                                                             | ログイン           |
+| ------------------ | ---------------------------------------------------------------- | ------------------ |
+| 書籍               | 一覧・詳細                                                       | 不要               |
+|                    | キーワード検索・ジャンルでの絞り込み・並び替え                   | 不要               |
+|                    | 登録                                                             | 必要               |
+|                    | ISBN 検索（登録・編集の画面に書籍情報を取り込む）                | 必要               |
+|                    | 編集・削除                                                       | 必要（書籍を登録した人だけ） |
+| ジャンル           | 一覧・詳細・登録・編集・削除（書籍が紐付いていると削除できない） | 必要               |
+| レビュー           | 投稿                                                             | 必要               |
+|                    | 編集・削除                                                       | 必要（レビューを投稿した人だけ） |
+| いいね・お気に入り | レビューへのいいね、書籍のお気に入り登録・解除、お気に入り一覧   | 必要               |
+| ランキング         | 平均評価の TOP10                                                 | 不要               |
+| 読書計画           | 一覧（状態で絞り込み）・作成                                     | 必要               |
+|                    | 期日の変更・読了・削除                                           | 必要（計画を作成した人だけ） |
+| 通知               | 日次バッチによる期限切れへの変更とリマインダー通知               | －（バッチ）       |
+|                    | 通知一覧・既読化（未読の件数をナビゲーションに表示）             | 必要               |
+| マイ読書レポート   | 総レビュー数・読了冊数・平均評価・評価分布・高評価書籍・ジャンル別の傾向 | 必要       |
+| 認証               | 会員登録・ログイン                                               | 不要               |
+|                    | ログアウト                                                       | 必要               |
+| 公開API            | 書籍の一覧・詳細                                                 | 不要               |
+|                    | 書籍の登録                                                       | トークン           |
+|                    | 書籍の更新・削除                                                 | トークン（書籍を登録した人だけ） |
+
+## テーブル仕様
+
+詳しくは [`docs/table-definitions.md`](docs/table-definitions.md) を参照。
+
+### users（ユーザー）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | bigint unsigned | ○ | | ○ | |
+| name | varchar(255) | | | ○ | |
+| email | varchar(255) | | ○ | ○ | |
+| email_verified_at | timestamp | | | | |
+| password | varchar(255) | | | ○ | |
+| remember_token | varchar(100) | | | | |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+### books（書籍）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | | ○ | users(id) |
+| title | varchar(255) | | | ○ | |
+| author | varchar(255) | | | ○ | |
+| isbn | varchar(13) | | ○ | ○ | |
+| published_date | date | | | | |
+| description | text | | | | |
+| image_url | varchar(255) | | | | |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+### genres（ジャンル）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | bigint unsigned | ○ | | ○ | |
+| name | varchar(255) | | ○ | ○ | |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+### book_genre（書籍×ジャンル）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | bigint unsigned | ○ | | ○ | |
+| book_id | bigint unsigned | | ○（genre_id との組） | ○ | books(id) |
+| genre_id | bigint unsigned | | ○（book_id との組） | ○ | genres(id) |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+### reviews（レビュー）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | | ○ | users(id) |
+| book_id | bigint unsigned | | | ○ | books(id) |
+| rating | tinyint unsigned | | | ○ | |
+| comment | text | | | ○ | |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+※ `rating` は 1〜5（入力チェックで守る。DB の制約ではない）
+
+### favorites（お気に入り）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | ○（book_id との組） | ○ | users(id) |
+| book_id | bigint unsigned | | ○（user_id との組） | ○ | books(id) |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+### review_likes（いいね）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | ○（review_id との組） | ○ | users(id) |
+| review_id | bigint unsigned | | ○（user_id との組） | ○ | reviews(id) |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+### reading_plans（読書計画）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | bigint unsigned | ○ | | ○ | |
+| user_id | bigint unsigned | | | ○ | users(id) |
+| book_id | bigint unsigned | | | ○ | books(id) |
+| target_date | date | | | ○ | |
+| status | enum('in_progress', 'completed', 'expired') | | | ○ | |
+| completed_at | timestamp | | | | |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+※ `status` の初期値は `in_progress`（進行中）
+
+### notifications（通知）
+
+| カラム名 | 型 | primary key | unique key | not null | foreign key |
+| --- | --- | --- | --- | --- | --- |
+| id | char(36) | ○ | | ○ | |
+| type | varchar(255) | | | ○ | |
+| notifiable_type | varchar(255) | | | ○ | |
+| notifiable_id | bigint unsigned | | | ○ | |
+| reading_plan_id | bigint unsigned | | | | reading_plans(id) |
+| data | text | | | ○ | |
+| read_at | timestamp | | | | |
+| created_at | timestamp | | | | |
+| updated_at | timestamp | | | | |
+
+このほかに Laravel 標準の `personal_access_tokens`（公開API のトークン）・`password_reset_tokens`・`failed_jobs` がある。
 
 ## ER図
 
-アプリのテーブルとそのつながり（基本機能の範囲）。
-列の型・制約は [`docs/table-definitions.md`](docs/table-definitions.md) を参照。
+アプリのテーブルとそのつながり。
+列の型・制約は上の[テーブル仕様](#テーブル仕様)を参照。
 つながりの詳細は [`docs/er-diagram.md`](docs/er-diagram.md) を参照。
 
 ```mermaid
@@ -172,6 +348,10 @@ erDiagram
     books ||--o{ favorites : "お気に入りにされる"
     users ||--o{ review_likes : "いいねする"
     reviews ||--o{ review_likes : "いいねされる"
+    users ||--o{ reading_plans : "読書計画を立てる"
+    books ||--o{ reading_plans : "計画の対象になる"
+    users ||..o{ notifications : "通知を受け取る（外部キー無し）"
+    reading_plans |o--o{ notifications : "通知の対象になる"
 
     users {
         bigint id PK
@@ -190,7 +370,7 @@ erDiagram
         varchar title
         varchar author
         varchar isbn UK "13桁"
-        date published_date
+        date published_date "任意"
         text description "任意"
         varchar image_url "任意"
         timestamp created_at
@@ -237,199 +417,85 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+
+    reading_plans {
+        bigint id PK
+        bigint user_id FK "計画者"
+        bigint book_id FK
+        date target_date
+        enum status "初期値は in_progress"
+        timestamp completed_at "任意"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    notifications {
+        char id PK "UUID"
+        varchar type
+        varchar notifiable_type "受信者の種類"
+        bigint notifiable_id "受信者のID"
+        bigint reading_plan_id FK "任意"
+        text data
+        timestamp read_at "任意"
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
-- 書籍を削除すると、そのレビュー・お気に入り・ジャンルの紐付け・レビューへのいいねも一緒に消える（cascade）。
+- 書籍を削除すると、そのレビュー・お気に入り・ジャンルの紐付け・レビューへのいいね・読書計画・通知も一緒に消える（cascade）。
+- 読書計画を削除すると、その通知も一緒に消える。
 - ユーザーは削除しない。ジャンルは書籍が紐付いていると削除できない。
 - 同じユーザーが同じ書籍に何件でもレビューを書ける。
+- 同じユーザーが同じ書籍に持てる進行中の読書計画は 1 件まで（入力チェックで守る）。
 
 ## APIエンドポイント一覧
 
-ベース URL は `http://localhost/api/v1`。認証なし。エラーも含めて JSON で返す（日本語はエスケープしない）。
-入力・エラーの詳細は [`docs/api-spec.md`](docs/api-spec.md) を参照。
+開発環境では `http://localhost` にパスを付けて呼ぶ。リクエストの本文とレスポンスは JSON。
+入力・出力・エラーの詳細は [`docs/api-spec.md`](docs/api-spec.md) を参照。
 
-| メソッド | パス            | 説明               | 成功時 |
-| -------- | --------------- | ------------------ | ------ |
-| GET      | `/books`        | 書籍一覧を取得する | 200    |
-| GET      | `/books/{book}` | 書籍詳細を取得する | 200    |
-| POST     | `/books`        | 書籍を新規登録する | 201    |
-| PUT      | `/books/{book}` | 書籍を更新する     | 200    |
-| DELETE   | `/books/{book}` | 書籍を削除する     | 204    |
+| メソッド | パス                   | 説明               | 認証                 | 成功時 |
+| -------- | ---------------------- | ------------------ | -------------------- | ------ |
+| GET      | `/api/v1/books`        | 書籍一覧を取得する | 不要                 | 200    |
+| GET      | `/api/v1/books/{book}` | 書籍詳細を取得する | 不要                 | 200    |
+| POST     | `/api/v1/books`        | 書籍を新規登録する | トークン             | 201    |
+| PUT      | `/api/v1/books/{book}` | 書籍を更新する     | トークン（書籍を登録した人だけ） | 200    |
+| DELETE   | `/api/v1/books/{book}` | 書籍を削除する     | トークン（書籍を登録した人だけ） | 204    |
 
-更新は `PATCH` でも受け付ける。入力チェックは `PUT` と同じで、すべての項目を送る。
+- 一覧は `keyword`・`genre_id`・`page`・`per_page` で絞り込みとページ分けができる。一覧の書籍には `reviews` が入らない（詳細・登録・更新の応答には入る）。
+- 登録・更新・削除は `Authorization: Bearer <トークン>` を付けて送る。トークンが無いか正しくないと 401、書籍を登録した人以外が更新・削除すると 403 になる。
+- 登録した書籍の登録者はトークンの利用者になる。
+- 更新は `PATCH` でも受け付ける。`PUT` と同じく必須の項目はすべて送る。
+- エラーは `error` に入れて返す。入力エラー（422）は項目ごとの `errors` も返す。
 
-### リクエストパラメーター
+### トークンの発行と失効
 
-POST・PUT の本文は JSON で送る（`Content-Type: application/json`）。`Accept: application/json` も付けることを勧める。
+トークンは API では発行しない。コンテナを起動した状態で tinker のコマンドを実行する。どのコマンドも 1 人の利用者が対象。コマンドの中の `対象者のメールアドレス` を、その利用者のメールアドレスに書き換えてから実行する（例：山田太郎なら `yamada@example.com`）。
 
-#### パス（`GET`・`PUT`・`DELETE /books/{book}`）
+その利用者のトークンを発行する（最後の行に出る `1|…` のような文字列がトークン。その前に出る `DEPRECATED` の警告は無視してよい）：
 
-| 名前   | 型   | 必須 | 内容    |
-| ------ | ---- | ---- | ------- |
-| `book` | 整数 | ○    | 書籍 ID |
-
-`GET /books/{book}` と `DELETE /books/{book}` は、ほかのパラメーターが無い。
-
-#### 書籍一覧のクエリ文字列（`GET /books`）
-
-すべて任意。空の値（`?keyword=`）は、指定しなかったのと同じ扱い。
-
-| 名前       | 型     | 内容                                   | ルール                |
-| ---------- | ------ | -------------------------------------- | --------------------- |
-| `keyword`  | 文字列 | タイトルか著者の部分一致で絞る         | 255 文字以内          |
-| `genre_id` | 整数   | このジャンルが付いた書籍に絞る         | 存在するジャンルの ID |
-| `page`     | 整数   | ページ番号（指定が無ければ 1）         | 1 以上                |
-| `per_page` | 整数   | 1 ページの件数（指定が無ければ 20）    | 1〜100                |
-
-`keyword` と `genre_id` を両方指定すると、両方に当てはまる書籍に絞る。
-
-#### 書籍登録・更新の本文（`POST /books`・`PUT /books/{book}`）
-
-| 名前             | 型            | 必須（登録） | 必須（更新） | ルール                                           |
-| ---------------- | ------------- | ------------ | ------------ | ------------------------------------------------ |
-| `user_id`        | 整数          | ○            |              | 存在するユーザーの ID（登録者）                  |
-| `title`          | 文字列        | ○            | ○            | 255 文字以内                                     |
-| `author`         | 文字列        | ○            | ○            | 255 文字以内                                     |
-| `isbn`           | 文字列        | ○            | ○            | ハイフン無しの数字 13 桁。ほかの書籍と重ならない |
-| `published_date` | 文字列        | ○            | ○            | 日付（`YYYY-MM-DD`）                             |
-| `description`    | 文字列 / null |              |              | 16000 文字以内                                   |
-| `image_url`      | 文字列 / null |              |              | URL の形式・255 文字以内                         |
-| `genres`         | 整数の配列    | ○            | ○            | 1 つ以上。どれも存在するジャンルの ID            |
-
-更新で `user_id` を送ると登録者が変わる。送らなければ変わらない。
-
-```json
-{
-  "user_id": 2,
-  "title": "リーダブルコード",
-  "author": "Dustin Boswell",
-  "isbn": "9784873115659",
-  "published_date": "2012-06-23",
-  "description": null,
-  "image_url": null,
-  "genres": [3]
-}
+```bash
+./vendor/bin/sail artisan tinker --execute='echo App\Models\User::where("email", "対象者のメールアドレス")->first()->createToken("api")->plainTextToken;'
 ```
 
-### 書籍一覧（`GET /books`）
+その利用者が持つトークンの一覧を見る（ID・名前・作成日時）：
 
-Laravel 標準のページ分け（`data`・`links`・`meta`）。クエリは `keyword`・`genre_id`・`page`・`per_page`（既定 20・最大 100）。新しい順。
-
-```json
-{
-  "data": [
-    {
-      "id": 9,
-      "title": "火花",
-      "author": "又吉直樹",
-      "isbn": "9784163902302",
-      "published_date": "2015-03-11",
-      "description": "売れない芸人の徳永と、先輩芸人の神谷の日々を描いた小説。",
-      "image_url": null,
-      "user": { "id": 1, "name": "山田太郎" },
-      "genres": [{ "id": 1, "name": "小説" }],
-      "reviews_avg_rating": 4.3,
-      "reviews_count": 3,
-      "created_at": "2026-11-01T01:00:00.000000Z",
-      "updated_at": "2026-11-01T01:00:00.000000Z"
-    }
-  ],
-  "links": { "first": "…?page=1", "last": "…?page=2", "prev": null, "next": "…?page=2" },
-  "meta": {
-    "current_page": 1,
-    "from": 1,
-    "last_page": 2,
-    "links": [
-      { "url": null, "label": "&laquo; Previous", "active": false },
-      { "url": "…?page=1", "label": "1", "active": true },
-      { "url": "…?page=2", "label": "2", "active": false },
-      { "url": "…?page=2", "label": "Next &raquo;", "active": false }
-    ],
-    "path": "…/books",
-    "per_page": 20,
-    "to": 1,
-    "total": 2
-  }
-}
+```bash
+./vendor/bin/sail artisan tinker --execute='echo App\Models\User::where("email", "対象者のメールアドレス")->first()->tokens()->get(["id", "name", "created_at"]);'
 ```
 
-- `links`：最初・最後・前・次のページの URL（前や次が無いときは `null`）。`next` をたどれば続きが読める。`keyword`・`genre_id`・`per_page` の条件は、どの URL にも引き継がれる。
-- `meta.links`：ページ番号のボタンの一覧（`url`・`label`・`active`）。先頭が「前へ」で末尾が「次へ」。`active` が `true` のものが今のページ。
-- `label` は Laravel 標準のまま。英語（`Previous`・`Next`）と HTML の記号（`&laquo;`・`&raquo;`）がつく。
+その利用者のトークンを 1 本だけ失効させる（`1` は一覧に出た ID に書き換える）：
 
-### 書籍詳細・登録・更新（`GET`・`POST`・`PUT`）
-
-`data` の中に 1 冊分が入る。項目は書籍一覧と同じで、これに `reviews`（新しい順。無ければ `[]`）が加わる。一覧には `reviews` は入らない。
-登録は 201、更新は 200。どちらも詳細と同じ形。
-
-```json
-{
-  "data": {
-    "id": 2,
-    "title": "人を動かす",
-    "author": "D・カーネギー",
-    "isbn": "9784422100524",
-    "published_date": "1936-10-01",
-    "description": "人間関係の原則をまとめた自己啓発書。",
-    "image_url": null,
-    "user": { "id": 1, "name": "山田太郎" },
-    "genres": [
-      { "id": 2, "name": "ビジネス" },
-      { "id": 4, "name": "自己啓発" }
-    ],
-    "reviews_avg_rating": 5,
-    "reviews_count": 1,
-    "reviews": [
-      {
-        "id": 5,
-        "rating": 5,
-        "comment": "人付き合いの考え方が変わった。",
-        "user": { "id": 2, "name": "鈴木花子" },
-        "created_at": "2026-11-01T01:00:00.000000Z"
-      }
-    ],
-    "created_at": "2026-11-01T01:00:00.000000Z",
-    "updated_at": "2026-11-01T01:00:00.000000Z"
-  }
-}
+```bash
+./vendor/bin/sail artisan tinker --execute='echo App\Models\User::where("email", "対象者のメールアドレス")->first()->tokens()->where("id", 1)->delete();'
 ```
 
-| 項目                 | 型            | 内容                                                                 |
-| -------------------- | ------------- | -------------------------------------------------------------------- |
-| `isbn`               | 文字列        | ハイフン無しの 13 桁。先頭の 0 が消えないよう文字列                  |
-| `description`        | 文字列 / null | 未入力なら `null`（`image_url` も同じ）                              |
-| `user`               | オブジェクト  | 登録者（レビューでは投稿者）。`id` と `name` だけ。メールは返さない  |
-| `genres`             | 配列          | 各要素は `id` と `name`。入力（POST・PUT）ではジャンル ID の配列    |
-| `reviews_avg_rating` | 数値 / null   | 小数第 1 位に丸める。レビューが無ければ `null`                      |
-| `reviews_count`      | 整数          | レビュー件数                                                         |
-| `created_at` 等      | 文字列        | ISO 8601（UTC）                                                      |
+その利用者のトークンをすべて失効させる：
 
-### 書籍削除（`DELETE /books/{book}`）
-
-204 で本文なし。
-
-### エラー
-
-どのエラーも `error` を返す。入力エラー（422）だけ項目ごとのメッセージを `errors` に入れる。
-
-| ステータス | 場合                                     | 本文                |
-| ---------- | ---------------------------------------- | ------------------- |
-| 404        | その ID の書籍が無い、または無いパス     | `error`           |
-| 405        | パスはあるがメソッドが違う               | `error`           |
-| 422        | 入力がルールに合わない                   | `error`・`errors` |
-| 429        | 回数の制限（1 分に 60 回）を超えた       | `error`           |
-| 500        | サーバーの中で予期しないエラーが起きた   | `error`           |
-
-```json
-{
-  "error": "登録者が存在しません。 （ほか2件のエラー）",
-  "errors": {
-    "user_id": ["登録者が存在しません。"],
-    "title": ["タイトルは必須です。"],
-    "isbn": ["ISBNは13桁の数字で入力してください。"]
-  }
-}
+```bash
+./vendor/bin/sail artisan tinker --execute='echo App\Models\User::where("email", "対象者のメールアドレス")->first()->tokens()->delete();'
 ```
+
+トークンに有効期限は無いので、自動では使えなくならない。失効させる（削除する）まで使えるため、使わなくなったトークンは上のコマンドで失効させる。
 
 ## 開発ルールの例外
 
