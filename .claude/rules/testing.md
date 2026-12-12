@@ -5,7 +5,7 @@
 - 実装を変えたら、テストも書いて `./vendor/bin/sail test` で回し、通るまで直して、最後に結果を報告する
 - 1 クラスだけ回すときは `./vendor/bin/sail test --filter BookControllerTest` の形で回す（クラス名の例）
 - スイートを分けて回すときは `--testsuite=Feature` のように指定する（`phpunit.xml` に `Unit` と `Feature` がある）
-- カバレッジは `./vendor/bin/sail test --coverage` で確かめる。目標は基本機能だけで 80% 以上（`docs/questions.md` Q-04）
+- カバレッジは `./vendor/bin/sail test --coverage` で確かめる。目標は 80% 以上（応用機能を含む。要件「目標」、`docs/questions.md` Q-04）
 
 ## 置き場所と作り
 
