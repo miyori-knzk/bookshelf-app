@@ -328,7 +328,7 @@ AC-20-6 のコマンドを実行したとき、Sanctum のコード（`vendor/la
 
 ### ブランチ
 
-実装と設計書の最新は `main`。この報告の変更（PR #90）は、`main` にマージしてある。PR #90 に入っている変更は次のとおり。
+この報告の変更は、PR #90 で `main` に取り込む。PR #90 に入っている変更は次のとおり。
 
 - 実装：Fortify の雛形 3 ファイルの削除と、`FortifyServiceProvider`・`EventServiceProvider` の変更（上の表の 12・13）
 - 設計書：`features.md`・`crud-matrix.md`・`table-definitions.md`・`questions.md`・`acceptance-criteria.md` の修正と、この報告（`acceptance-report.md`）
