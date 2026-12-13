@@ -39,7 +39,7 @@
 | 3   | `email`             | メールアドレス     | `VARCHAR(255)`（`string()`）               |      | UK   | 255 文字   | 大文字と小文字を区別せずに重複を判定する（照合順序）    |
 | 4   | `email_verified_at` | メール確認日時     | `TIMESTAMP`（`timestamp()`）               | ○    |      | －         | 今回は使わない（Q-30）                                  |
 | 5   | `password`          | パスワード         | `VARCHAR(255)`（`string()`）               |      |      | －         | ハッシュ化して保存する                                  |
-| 6   | `remember_token`    | ログイン保持トークン | `VARCHAR(100)`（`rememberToken()`）      | ○    |      | －         | 今回は使わない（Q-32。ログイン画面にチェックボックスが無い） |
+| 6   | `remember_token`    | ログイン保持トークン | `VARCHAR(100)`（`rememberToken()`）      | ○    |      | －         | 今回は使わない（Q-32。ログイン画面にチェックボックスが無い）。ただし、ログインの送信に `remember` を付けると書き込まれる |
 | 7   | `created_at`        | 登録日時           | `TIMESTAMP`                                | ○    |      | －         |                                                         |
 | 8   | `updated_at`        | 更新日時           | `TIMESTAMP`                                | ○    |      | －         |                                                         |
 
@@ -52,7 +52,7 @@
 | No. | 列名             | 論理名   | 型                                       | NULL | キー | 入力の上限        | 備考                                                    |
 | --- | ---------------- | -------- | ---------------------------------------- | ---- | ---- | ----------------- | ------------------------------------------------------- |
 | 1   | `id`             | ID       | `BIGINT UNSIGNED`（`id()`）              |      | PK   | －                | 自動採番                                                |
-| 2   | `user_id`        | 登録者ID | `BIGINT UNSIGNED`（`foreignId()`）       |      | FK   | －                | `users.id` を参照。ユーザーは削除させない（Q-31）。公開API では、リクエストの `user_id` を入れる（Q-26） |
+| 2   | `user_id`        | 登録者ID | `BIGINT UNSIGNED`（`foreignId()`）       |      | FK   | －                | `users.id` を参照。ユーザーは削除させない（Q-31）。Web はログイン中のユーザー、公開API はトークンの利用者を入れる。公開API のリクエストの `user_id` は読まない（Q-26・Q-128） |
 | 3   | `title`          | タイトル | `VARCHAR(255)`（`string()`）             |      |      | 255 文字          |                                                         |
 | 4   | `author`         | 著者     | `VARCHAR(255)`（`string()`）             |      |      | 255 文字          |                                                         |
 | 5   | `isbn`           | ISBN     | `VARCHAR(13)`（`string('isbn', 13)`）    |      | UK   | 数字 13 桁        | ハイフン無しの ISBN-13。★応用機能でも NOT NULL（要件「★DR01」で NULL 可にするのは出版日だけ。Q-80）。入力も必須 |
