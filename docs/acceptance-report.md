@@ -328,19 +328,12 @@ AC-20-6 のコマンドを実行したとき、Sanctum のコード（`vendor/la
 
 ### ブランチ
 
-| ブランチ | 状態 |
-| --- | --- |
-| `main` | リモート（`origin/main`）と同じ `477f3b3`（PR #89 のマージ、2026-12-12 20:31）。実装の最新はここ |
-| `chore/handover` | `main` と同じコミットから切った作業用のブランチ。この報告の変更は、まだコミットしていない |
-
-`chore/handover` にある、まだコミットしていない変更は次のとおり。PR でマージするまで、`main` には入っていない。
+実装と設計書の最新は `main`。この報告の変更（PR #90）は、`main` にマージしてある。PR #90 に入っている変更は次のとおり。
 
 - 実装：Fortify の雛形 3 ファイルの削除と、`FortifyServiceProvider`・`EventServiceProvider` の変更（上の表の 12・13）
 - 設計書：`features.md`・`crud-matrix.md`・`table-definitions.md`・`questions.md`・`acceptance-criteria.md` の修正と、この報告（`acceptance-report.md`）
 
-テストと整形の結果（3 節）は、この未コミットの変更を含む作業ツリーでの結果。
-
-リモートには、作業が終わったブランチが 60 本残っている（`origin/main` を除く）。消していない。
+テストと整形の結果（3 節）は、PR #90 と同じ中身での結果。
 
 ### 動かし方
 
@@ -353,12 +346,3 @@ README の「環境構築手順」（1〜11）のとおりに進めると動く�
 5. <http://localhost/login> で、`yamada@example.com`・`password` でログインする（ほかのシーダーのユーザーも、パスワードは `password`）
 
 日次バッチ（毎日 20:00）を定刻に動かすときは、`sail artisan schedule:work` を実行したままにする。今すぐ実行するときは `sail artisan reading-plans:daily`。公開API のトークンの発行と失効は、README の「トークンの発行と失効」の tinker のコマンドで行う。
-
-### 開発環境の DB
-
-受け入れ条件を確かめたときのデータが残っている（確認用のユーザー `uat-report@example.test`、書籍「自分の本の確認」（ID 12）、レビュー 4 件、鈴木花子の読書計画 1 件）。シーダーの状態に戻すときは、`sail artisan migrate:fresh --seed` を実行する（今のデータは消える）。受け入れ条件を試し直すときは、続けて `acceptance-criteria.md` の準備コマンド①②を実行する。
-
-## 5. 残っていること
-
-- `chore/handover` の変更をコミットし、PR で `main` にマージする
-- 確認の作業用のファイル（`docs/acceptance-checklist-basic.md`、`uat-shots/`）を消す。どちらも Git には入れていない
